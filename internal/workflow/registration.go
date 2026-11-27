@@ -11,16 +11,24 @@ import (
 
 func generateOTPCode(ctx workflow.Context) (string, error) {
 	var otpCode string
+
 	err := workflow.SideEffect(ctx, func(ctx workflow.Context) any {
 		otp, err := prospect.NewOTP()
 		if err != nil {
 			return ""
 		}
+
 		return otp.Code
 	}).Get(&otpCode)
-	if err != nil || otpCode == "" {
-		return "", err
+
+	if err != nil {
+		return "", fmt.Errorf("failed to retrieve OTP from SideEffect: %w", err)
 	}
+
+	if otpCode == "" {
+		return "", fmt.Errorf("OTP generation returned an empty code")
+	}
+
 	return otpCode, nil
 }
 
@@ -40,6 +48,10 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 	var a *Activities
 
 	err = workflow.ExecuteActivity(ctx, a.SendOTPEmail, input.Email, otpCode).Get(ctx, nil)
+
+	if err != nil {
+		return err
+	}
 
 	otpExpiresAt := workflow.Now(ctx).Add(15 * time.Minute)
 	attempts := 0
