@@ -16,6 +16,15 @@ type SignUpRequest struct {
 	Password string `json:"password" example:"password123!"`
 }
 
+type VerifyOTPRequest struct {
+	Email string `json:"email"`
+	OTP   string `json:"otp"`
+}
+
+type ResendOTPRequest struct {
+	Email string `json:"email"`
+}
+
 func HealthHandler(w http.ResponseWriter, r *http.Request) { //function must have w http.ResponseWrite and r *http.Request
 	w.Header().Set("Content-Type", "application/json") // Set the Header - Content type to application/json
 
@@ -28,6 +37,80 @@ func HealthHandler(w http.ResponseWriter, r *http.Request) { //function must hav
 
 	json.NewEncoder(w).Encode(response) // Encode the response to w json
 
+}
+
+func ResendOTPHandler(registrationService CredentialService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		var req ResendOTPRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+
+		if req.Email == "" {
+			http.Error(w, "email is required", http.StatusBadRequest)
+			return
+		}
+
+		if err := registrationService.ResendOTP(
+			r.Context(),
+			req.Email,
+		); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusAccepted)
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "OTP resend requested",
+		})
+	}
+}
+
+func VerifyOTPHandler(registrationService CredentialService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if r.Method != http.MethodPost {
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+
+		var req VerifyOTPRequest
+		if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+			http.Error(w, "invalid request body", http.StatusBadRequest)
+			return
+		}
+
+		if req.Email == "" || req.OTP == "" {
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{
+				"message": "email and otp are required",
+			})
+			return
+		}
+
+		if err := registrationService.VerifyOTP(
+			r.Context(),
+			req.Email,
+			req.OTP,
+		); err != nil {
+			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "OTP verification requested",
+		})
+	}
 }
 
 func SignUpHandler(registrationService CredentialService) http.HandlerFunc {
@@ -63,36 +146,18 @@ func SignUpHandler(registrationService CredentialService) http.HandlerFunc {
 			return
 		}
 
-		//log.Logger(hthtp server receive smth)
-		//call Sign Up from credential service
-		requestLog.Println("Calling SignUp service through gRPC to process and insert data")
-		grpcResponse, err := registrationService.SignUp(
+		requestLog.Println("Starting temporal workflow to register user")
+		if err := registrationService.StartRegistration(
 			r.Context(),
 			reqBody.Email,
 			reqBody.Password,
-		)
+		); err != nil {
+			requestLog.Printf("failed to start registration service: %v", err)
 
-		//return error if grpc call fails
-		if err != nil {
-			requestLog.Printf("gRPC call failed: %v", err)
-			//http.Error(w, fmt.Sprintf("gRPC call failed, internal service error: %v", err), http.StatusInternalServerError)
 			w.WriteHeader(http.StatusInternalServerError)
-			response := map[string]string{
+			json.NewEncoder(w).Encode(map[string]string{
 				"error": err.Error(),
-			}
-			json.NewEncoder(w).Encode(response)
-			return
-		}
-
-		//return error if response is invalid
-		if !grpcResponse.GetIsValid() {
-			requestLog.Printf("Response from gRPC is invalid: %v", err)
-			//http.Error(w, grpcResponse.GetMessage(), http.StatusBadRequest)
-			w.WriteHeader(http.StatusBadRequest)
-			response := map[string]string{
-				"error": grpcResponse.GetMessage(),
-			}
-			json.NewEncoder(w).Encode(response)
+			})
 			return
 		}
 
@@ -159,7 +224,7 @@ func SignInHandler(registrationService CredentialService) http.HandlerFunc {
 		if !grpcResponse.GetIsValid() {
 			requestLog.Printf("Response from gRPC is invalid: %v", err)
 			//http.Error(w, grpcResponse.GetMessage(), http.StatusBadRequest)
-			w.WriteHeader(http.StatusBadRequest)
+			w.WriteHeader(http.StatusUnauthorized)
 			response := map[string]string{
 				"error": grpcResponse.GetMessage(),
 			}

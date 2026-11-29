@@ -2,21 +2,34 @@ package registration
 
 import (
 	"context"
+	"simple-webser/internal/workflow"
 	credentialv1 "simple-webser/proto/credential/v1"
+
+	"go.temporal.io/sdk/client"
 )
 
 type CredentialService interface {
 	SignUp(ctx context.Context, email string, password string) (*credentialv1.SignUpResponse, error)
 	SignIn(ctx context.Context, email string, password string) (*credentialv1.SignInResponse, error)
+
+	StartRegistration(ctx context.Context, email string, password string) error
+	VerifyOTP(ctx context.Context, email string, code string) error
+	ResendOTP(ctx context.Context, email string) error
 }
 
 type service struct {
 	credentialClient credentialv1.CredentialServiceClient
+	temporalClient   client.Client
 }
 
-func NewService(client credentialv1.CredentialServiceClient) CredentialService {
+func NewService(
+	client credentialv1.CredentialServiceClient,
+	temporalClient client.Client,
+) CredentialService {
+
 	return &service{
 		credentialClient: client,
+		temporalClient:   temporalClient,
 	}
 }
 
@@ -45,5 +58,60 @@ func (s *service) SignIn(
 			Email:    email,
 			Password: password,
 		},
+	)
+}
+
+func (s *service) StartRegistration(
+	ctx context.Context,
+	email string,
+	password string,
+) error {
+	workflowID := "registration-" + email
+
+	_, err := s.temporalClient.ExecuteWorkflow(
+		ctx,
+		client.StartWorkflowOptions{
+			ID:        workflowID,
+			TaskQueue: workflow.RegistrationTaskQueue,
+		},
+		workflow.RegistrationWorkflow,
+		workflow.RegistrationInput{
+			Email:    email,
+			Password: password,
+		},
+	)
+
+	return err
+}
+func (s *service) VerifyOTP(
+	ctx context.Context,
+	email string,
+	code string,
+) error {
+	workflowID := "registration-" + email
+
+	return s.temporalClient.SignalWorkflow(
+		ctx,
+		workflowID,
+		"",
+		workflow.SignalVerifyOTP,
+		workflow.VerifyOTPSignal{
+			Code: code,
+		},
+	)
+}
+
+func (s *service) ResendOTP(
+	ctx context.Context,
+	email string,
+) error {
+	workflowID := "registration-" + email
+
+	return s.temporalClient.SignalWorkflow(
+		ctx,
+		workflowID,
+		"",
+		workflow.SignalResendOTP,
+		nil,
 	)
 }
