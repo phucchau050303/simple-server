@@ -1,6 +1,6 @@
 # syntax=docker/dockerfile:1
 
-FROM golang:1.26.8-alpine
+FROM golang:1.26.8-alpine AS builder
 
 # Set destination for COPY
 WORKDIR /app
@@ -15,6 +15,13 @@ COPY . .
 #Build
 RUN CGO_ENABLED=0 GOOS=linux go build -o /app/server ./cmd/registration-server
 
+# Runtime stage
+FROM alpine:3.22
+
+RUN apk add --no-cache ca-certificates
+
+COPY --from=builder /app/server /app/server
+
 
 # Optional:
 # To bind to a TCP port, runtime parameters must be supplied to the docker command.
@@ -23,5 +30,8 @@ RUN CGO_ENABLED=0 GOOS=linux go build -o /app/server ./cmd/registration-server
 # https://docs.docker.com/reference/dockerfile/#expose
 EXPOSE 8080
 
+ENTRYPOINT ["/app/server"]
+
 #RUN
 CMD ["/app/server"]
+
