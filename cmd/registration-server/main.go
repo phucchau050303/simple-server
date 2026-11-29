@@ -8,27 +8,41 @@ package main
 import (
 	"log"
 	"net/http"
+	"os"
 	_ "simple-webser/docs"
 	"simple-webser/internal/registration"
 	_ "simple-webser/internal/storage/postgres"
 	credentialv1 "simple-webser/proto/credential/v1"
 
 	httpSwagger "github.com/swaggo/http-swagger"
+	"go.temporal.io/sdk/client"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
 	router := http.NewServeMux()
-	conn, err := grpc.NewClient("credential:50051", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(os.Getenv("CREDENTIAL_ADDRESS"), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		log.Fatalf("Failed to connect to credential service: %v", err)
 	}
 	defer conn.Close()
 
+	//declare temporal client
+	temporalClient, err := client.Dial(client.Options{
+		HostPort: os.Getenv("TEMPORAL_ADDRESS"),
+	})
+	if err != nil {
+		log.Fatal(err)
+	}
+	defer temporalClient.Close()
+
 	credentialClient := credentialv1.NewCredentialServiceClient(conn)
 
-	registrationService := registration.NewService(credentialClient)
+	registrationService := registration.NewService(
+		credentialClient,
+		temporalClient,
+	)
 
 	router.Handle("GET /swagger/", httpSwagger.Handler(
 		httpSwagger.URL("http://localhost:8080/swagger/doc.json"),
@@ -55,6 +69,10 @@ func main() {
 	// @Failure      500 {string} string "Internal Server Error"
 	// @Router       /signup [post]
 	router.HandleFunc("POST /signup", registration.SignUpHandler(registrationService))
+
+	router.HandleFunc("POST /otp/resend", registration.ResendOTPHandler(registrationService))
+
+	router.HandleFunc("POST /otp/verify", registration.VerifyOTPHandler(registrationService))
 
 	log.Println("Server is running on port 8080")
 	log.Fatal(http.ListenAndServe(":8080", registration.RequestIDMiddleware(router)))
