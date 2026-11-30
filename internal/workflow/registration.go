@@ -143,5 +143,5 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 		return workflowErr
 	}
 
-	return workflow.ExecuteActivity(ctx, a.CreateAccount, input.Email, input.PasswordHash).Get(ctx, nil)
+	return workflow.ExecuteActivity(ctx, a.CreateAccount, input.Email, input.Password).Get(ctx, nil)
 }
