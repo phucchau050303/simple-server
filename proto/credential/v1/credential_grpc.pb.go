@@ -2,7 +2,7 @@
 // versions:
 // - protoc-gen-go-grpc v1.6.2
 // - protoc             v3.21.12
-// source: proto/credential/v1/credential.proto
+// source: credential.proto
 
 package credentialv1
 
@@ -19,8 +19,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CredentialService_SignIn_FullMethodName = "/credential.v1.CredentialService/SignIn"
-	CredentialService_SignUp_FullMethodName = "/credential.v1.CredentialService/SignUp"
+	CredentialService_SignIn_FullMethodName           = "/credential.v1.CredentialService/SignIn"
+	CredentialService_SignUp_FullMethodName           = "/credential.v1.CredentialService/SignUp"
+	CredentialService_CreateProspect_FullMethodName   = "/credential.v1.CredentialService/CreateProspect"
+	CredentialService_ActivateProspect_FullMethodName = "/credential.v1.CredentialService/ActivateProspect"
 )
 
 // CredentialServiceClient is the client API for CredentialService service.
@@ -29,6 +31,8 @@ const (
 type CredentialServiceClient interface {
 	SignIn(ctx context.Context, in *SignInRequest, opts ...grpc.CallOption) (*SignInResponse, error)
 	SignUp(ctx context.Context, in *SignUpRequest, opts ...grpc.CallOption) (*SignUpResponse, error)
+	CreateProspect(ctx context.Context, in *CreateProspectRequest, opts ...grpc.CallOption) (*CreateProspectResponse, error)
+	ActivateProspect(ctx context.Context, in *ActivateProspectRequest, opts ...grpc.CallOption) (*SignUpResponse, error)
 }
 
 type credentialServiceClient struct {
@@ -59,12 +63,34 @@ func (c *credentialServiceClient) SignUp(ctx context.Context, in *SignUpRequest,
 	return out, nil
 }
 
+func (c *credentialServiceClient) CreateProspect(ctx context.Context, in *CreateProspectRequest, opts ...grpc.CallOption) (*CreateProspectResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CreateProspectResponse)
+	err := c.cc.Invoke(ctx, CredentialService_CreateProspect_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *credentialServiceClient) ActivateProspect(ctx context.Context, in *ActivateProspectRequest, opts ...grpc.CallOption) (*SignUpResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SignUpResponse)
+	err := c.cc.Invoke(ctx, CredentialService_ActivateProspect_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CredentialServiceServer is the server API for CredentialService service.
 // All implementations must embed UnimplementedCredentialServiceServer
 // for forward compatibility.
 type CredentialServiceServer interface {
 	SignIn(context.Context, *SignInRequest) (*SignInResponse, error)
 	SignUp(context.Context, *SignUpRequest) (*SignUpResponse, error)
+	CreateProspect(context.Context, *CreateProspectRequest) (*CreateProspectResponse, error)
+	ActivateProspect(context.Context, *ActivateProspectRequest) (*SignUpResponse, error)
 	mustEmbedUnimplementedCredentialServiceServer()
 }
 
@@ -80,6 +106,12 @@ func (UnimplementedCredentialServiceServer) SignIn(context.Context, *SignInReque
 }
 func (UnimplementedCredentialServiceServer) SignUp(context.Context, *SignUpRequest) (*SignUpResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method SignUp not implemented")
+}
+func (UnimplementedCredentialServiceServer) CreateProspect(context.Context, *CreateProspectRequest) (*CreateProspectResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateProspect not implemented")
+}
+func (UnimplementedCredentialServiceServer) ActivateProspect(context.Context, *ActivateProspectRequest) (*SignUpResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ActivateProspect not implemented")
 }
 func (UnimplementedCredentialServiceServer) mustEmbedUnimplementedCredentialServiceServer() {}
 func (UnimplementedCredentialServiceServer) testEmbeddedByValue()                           {}
@@ -138,6 +170,42 @@ func _CredentialService_SignUp_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CredentialService_CreateProspect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateProspectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CredentialServiceServer).CreateProspect(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CredentialService_CreateProspect_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CredentialServiceServer).CreateProspect(ctx, req.(*CreateProspectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CredentialService_ActivateProspect_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ActivateProspectRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CredentialServiceServer).ActivateProspect(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CredentialService_ActivateProspect_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CredentialServiceServer).ActivateProspect(ctx, req.(*ActivateProspectRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CredentialService_ServiceDesc is the grpc.ServiceDesc for CredentialService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -153,7 +221,15 @@ var CredentialService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "SignUp",
 			Handler:    _CredentialService_SignUp_Handler,
 		},
+		{
+			MethodName: "CreateProspect",
+			Handler:    _CredentialService_CreateProspect_Handler,
+		},
+		{
+			MethodName: "ActivateProspect",
+			Handler:    _CredentialService_ActivateProspect_Handler,
+		},
 	},
 	Streams:  []grpc.StreamDesc{},
-	Metadata: "proto/credential/v1/credential.proto",
+	Metadata: "credential.proto",
 }
