@@ -2,6 +2,8 @@ package registration
 
 import (
 	"context"
+	"fmt"
+	"simple-webser/internal/credential"
 	"simple-webser/internal/workflow"
 	credentialv1 "simple-webser/proto/credential/v1"
 
@@ -67,8 +69,19 @@ func (s *service) StartRegistration(
 	password string,
 ) error {
 	workflowID := "registration-" + email
+	if email == "" || password == "" {
+		return fmt.Errorf("email and password cannot be empty")
+	}
+	if !credential.FormatCheck(password) {
+		return fmt.Errorf("password is not in correct format")
+	}
 
-	_, err := s.temporalClient.ExecuteWorkflow(
+	passwordHash, err := credential.Hash(password)
+	if err != nil {
+		return err
+	}
+
+	_, err = s.temporalClient.ExecuteWorkflow(
 		ctx,
 		client.StartWorkflowOptions{
 			ID:        workflowID,
@@ -76,8 +89,8 @@ func (s *service) StartRegistration(
 		},
 		workflow.RegistrationWorkflow,
 		workflow.RegistrationInput{
-			Email:    email,
-			Password: password,
+			Email:        email,
+			PasswordHash: passwordHash,
 		},
 	)
 

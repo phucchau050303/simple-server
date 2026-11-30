@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"strings"
 
 	"simple-webser/internal/user"
 	credentialv1 "simple-webser/proto/credential/v1"
@@ -59,10 +60,28 @@ func (s *service) SignUp(ctx context.Context, email string, password string) (*c
 			Message: "Email and password cannot be null!",
 		}, nil
 	}
-	if FormatCheck(password) == false {
+	// Registration workflows pass an Argon2id hash so plaintext passwords do
+	// not need to be stored in Temporal history. The normal public signup path
+	// still receives plaintext and hashes it here.
+	passwordHash := password
+	var err error
+	if !strings.HasPrefix(password, "$argon2id$") {
+		if FormatCheck(password) == false {
+			return &credentialv1.SignUpResponse{
+				IsValid: false,
+				Message: "Password is not in correct format!",
+			}, nil
+		}
+
+		passwordHash, err = Hash(password)
+		if err != nil {
+			return nil, fmt.Errorf("failed to hash password: %w", err)
+		}
+	}
+	if passwordHash == "" {
 		return &credentialv1.SignUpResponse{
 			IsValid: false,
-			Message: "Password is not in correct format!",
+			Message: "Password hash cannot be empty!",
 		}, nil
 	}
 
@@ -77,10 +96,6 @@ func (s *service) SignUp(ctx context.Context, email string, password string) (*c
 		}, nil
 	}
 
-	passwordHash, err := Hash(password)
-	if err != nil {
-		return nil, fmt.Errorf("failed to hash password: %w", err)
-	}
 	if _, err := s.users.Create(ctx, email, passwordHash); err != nil {
 		return nil, fmt.Errorf("failed to insert user: %w", err)
 	}

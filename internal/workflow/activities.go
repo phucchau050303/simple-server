@@ -24,8 +24,8 @@ func (a *Activities) SendOTPEmail(ctx context.Context, email string, otp string)
 	return nil
 }
 
-func (a *Activities) CreateAccount(ctx context.Context, email string, password string) error {
-	response, err := a.CredentialClient.SignUp(ctx, &credentialv1.SignUpRequest{Email: email, Password: password})
+func (a *Activities) CreateAccount(ctx context.Context, email string, passwordHash string) error {
+	response, err := a.CredentialClient.SignUp(ctx, &credentialv1.SignUpRequest{Email: email, Password: passwordHash})
 	if err != nil {
 		return err
 	}

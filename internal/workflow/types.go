@@ -6,8 +6,8 @@ const SignalVerifyOTP = "verify-otp"
 const SignalResendOTP = "resend-otp"
 
 type RegistrationInput struct {
-	Email    string
-	Password string
+	Email        string
+	PasswordHash string
 }
 
 type VerifyOTPSignal struct {

@@ -12,6 +12,12 @@ func TestHash(t *testing.T) {
 	if hashed == "" || err != nil {
 		t.Errorf(`Hash("isk4P2ost%%") can't be processed, error: %v`, err)
 	}
+	if hashed == password {
+		t.Fatal("Hash returned the plaintext password")
+	}
+	if match, err := Verify(password, hashed); err != nil || !match {
+		t.Fatalf("hashed password did not verify: match=%t err=%v", match, err)
+	}
 }
 
 // Test verify function with password "isk4P2ost@%"
@@ -24,3 +30,6 @@ func TestVerify(t *testing.T) {
 		t.Errorf(`Verify("isk4P2ost@%%", "$argon2id$v=19$m=65536,t=1,p=8$IyrBdcszwuvo3jOLD/Lj8Q$rlRlQHBZ5g/x1IPbAkM+kurZz2mrBsRDGeDl2d7zGkw") = %t, %v, want true, error`, match, err)
 	}
 }
+
+// test cases = [[in, expected], [], []]
+//for eqch tet\st [\: result = verify(in); result == expected]
