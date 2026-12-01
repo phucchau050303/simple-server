@@ -3,6 +3,7 @@ package registration
 import (
 	"encoding/json"
 	"net/http"
+	"strconv"
 	"time"
 )
 
@@ -17,12 +18,12 @@ type SignUpRequest struct {
 }
 
 type VerifyOTPRequest struct {
-	Email string `json:"email"`
-	OTP   string `json:"otp"`
+	UserID int    `json:"userId"`
+	OTP    string `json:"otp"`
 }
 
 type ResendOTPRequest struct {
-	Email string `json:"email"`
+	UserID int `json:"userId"`
 }
 
 func HealthHandler(w http.ResponseWriter, r *http.Request) { //function must have w http.ResponseWrite and r *http.Request
@@ -54,14 +55,14 @@ func ResendOTPHandler(registrationService CredentialService) http.HandlerFunc {
 			return
 		}
 
-		if req.Email == "" {
-			http.Error(w, "email is required", http.StatusBadRequest)
+		if req.UserID <= 0 {
+			http.Error(w, "userId is required", http.StatusBadRequest)
 			return
 		}
 
 		if err := registrationService.ResendOTP(
 			r.Context(),
-			req.Email,
+			req.UserID,
 		); err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
@@ -89,26 +90,36 @@ func VerifyOTPHandler(registrationService CredentialService) http.HandlerFunc {
 			return
 		}
 
-		if req.Email == "" || req.OTP == "" {
+		if req.UserID <= 0 || req.OTP == "" {
 			w.WriteHeader(http.StatusBadRequest)
 			json.NewEncoder(w).Encode(map[string]string{
-				"message": "email and otp are required",
+				"message": "userId and otp are required",
 			})
 			return
 		}
 
-		if err := registrationService.VerifyOTP(
+		response, err := registrationService.VerifyOTP(
 			r.Context(),
-			req.Email,
+			req.UserID,
 			req.OTP,
-		); err != nil {
+		)
+		if err != nil {
 			http.Error(w, err.Error(), http.StatusInternalServerError)
+			return
+		}
+		if !response.GetIsValid() {
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]any{
+				"verified": false,
+				"message":  response.GetMessage(),
+			})
 			return
 		}
 
 		w.WriteHeader(http.StatusOK)
-		json.NewEncoder(w).Encode(map[string]string{
-			"message": "OTP verification requested",
+		json.NewEncoder(w).Encode(map[string]any{
+			"verified": true,
+			"message":  "OTP is correct; account verified successfully",
 		})
 	}
 }
@@ -121,7 +132,6 @@ func SignUpHandler(registrationService CredentialService) http.HandlerFunc {
 		//check if right method is sent
 		requestLog.Println("checking if POST method is sent")
 		if r.Method != http.MethodPost {
-			//http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 			w.WriteHeader(http.StatusMethodNotAllowed)
 			response := map[string]string{
 				"error": "method not allowed",
@@ -146,11 +156,33 @@ func SignUpHandler(registrationService CredentialService) http.HandlerFunc {
 			return
 		}
 
-		requestLog.Println("Starting temporal workflow to register user")
-		if err := registrationService.StartRegistration(
+		requestLog.Println("Creating user credentials")
+
+		signUpResponse, err := registrationService.SignUp(
 			r.Context(),
 			reqBody.Email,
 			reqBody.Password,
+		)
+		if err != nil || !signUpResponse.GetIsValid() {
+			if err != nil {
+				http.Error(w, err.Error(), http.StatusInternalServerError)
+				return
+			}
+			w.WriteHeader(http.StatusBadRequest)
+			json.NewEncoder(w).Encode(map[string]string{"error": signUpResponse.GetMessage()})
+			return
+		}
+		userID, err := strconv.Atoi(signUpResponse.GetUserId())
+		if err != nil {
+			http.Error(w, "invalid user ID returned by credential service", http.StatusInternalServerError)
+			return
+		}
+
+		requestLog.Println("Starting temporal workflow to register user")
+		if err := registrationService.StartRegistration(
+			r.Context(),
+			userID,
+			reqBody.Email,
 		); err != nil {
 			requestLog.Printf("failed to start registration service: %v", err)
 

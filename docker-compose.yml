@@ -82,6 +82,26 @@ services:
     ports:
       - "7233:7233"
       - "8233:8233"
+    env_file:
+      - .env
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      CREDENTIAL_ADDRESS: credential:50051
+    depends_on:
+      - credential
+
+
+  temporal-worker:
+    build: 
+      context: .
+      dockerfile: deployments/worker.Dockerfile
+    environment:
+      TEMPORAL_ADDRESS: temporal:7233
+      CREDENTIAL_ADDRESS: credential:50051
+    depends_on:
+      - temporal
+      - credential
+    
 
 volumes:
   postgres_data:

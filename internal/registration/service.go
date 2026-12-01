@@ -4,6 +4,7 @@ import (
 	"context"
 	"simple-webser/internal/workflow"
 	credentialv1 "simple-webser/proto/credential/v1"
+	"strconv"
 
 	"go.temporal.io/sdk/client"
 )
@@ -12,9 +13,9 @@ type CredentialService interface {
 	SignUp(ctx context.Context, email string, password string) (*credentialv1.SignUpResponse, error)
 	SignIn(ctx context.Context, email string, password string) (*credentialv1.SignInResponse, error)
 
-	StartRegistration(ctx context.Context, email string, password string) error
-	VerifyOTP(ctx context.Context, email string, code string) error
-	ResendOTP(ctx context.Context, email string) error
+	StartRegistration(ctx context.Context, userID int, email string) error
+	VerifyOTP(ctx context.Context, userID int, code string) (*credentialv1.VerifyProspectResponse, error)
+	ResendOTP(ctx context.Context, userID int) error
 }
 
 type service struct {
@@ -63,10 +64,10 @@ func (s *service) SignIn(
 
 func (s *service) StartRegistration(
 	ctx context.Context,
+	userID int,
 	email string,
-	password string,
 ) error {
-	workflowID := "registration-" + email
+	workflowID := "registration-" + strconv.Itoa(userID)
 
 	_, err := s.temporalClient.ExecuteWorkflow(
 		ctx,
@@ -76,8 +77,8 @@ func (s *service) StartRegistration(
 		},
 		workflow.RegistrationWorkflow,
 		workflow.RegistrationInput{
-			Email:    email,
-			Password: password,
+			UserID: int32(userID),
+			Email:  email,
 		},
 	)
 
@@ -85,27 +86,43 @@ func (s *service) StartRegistration(
 }
 func (s *service) VerifyOTP(
 	ctx context.Context,
-	email string,
+	userID int,
 	code string,
-) error {
-	workflowID := "registration-" + email
+) (*credentialv1.VerifyProspectResponse, error) {
+	response, err := s.credentialClient.VerifyProspect(
+		ctx,
+		&credentialv1.VerifyProspectRequest{
+			UserId: int32(userID),
+			Otp:    code,
+		},
+	)
+	if err != nil {
+		return nil, err
+	}
+	if !response.GetIsValid() {
+		return response, nil
+	}
 
-	return s.temporalClient.SignalWorkflow(
+	workflowID := "registration-" + strconv.Itoa(userID)
+
+	if err := s.temporalClient.SignalWorkflow(
 		ctx,
 		workflowID,
 		"",
 		workflow.SignalVerifyOTP,
-		workflow.VerifyOTPSignal{
-			Code: code,
-		},
-	)
+		workflow.VerifyOTPSignal{Code: code},
+	); err != nil {
+		return nil, err
+	}
+
+	return response, nil
 }
 
 func (s *service) ResendOTP(
 	ctx context.Context,
-	email string,
+	userID int,
 ) error {
-	workflowID := "registration-" + email
+	workflowID := "registration-" + strconv.Itoa(userID)
 
 	return s.temporalClient.SignalWorkflow(
 		ctx,

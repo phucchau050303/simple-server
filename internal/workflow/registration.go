@@ -46,6 +46,9 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 	}
 
 	var a *Activities
+	if err := workflow.ExecuteActivity(ctx, a.CreateProspect, input.UserID, otpCode).Get(ctx, nil); err != nil {
+		return err
+	}
 
 	err = workflow.ExecuteActivity(ctx, a.SendOTPEmail, input.Email, otpCode).Get(ctx, nil)
 
@@ -72,14 +75,14 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 
 			//If OTP expires, reject
 			if workflow.Now(ctx).After(otpExpiresAt) {
-				logger.Warn("OTP expired, ignoring verification attempts", "email", input.Email)
+				logger.Warn("OTP expired, ignoring verification attempts", "user_id", input.UserID)
 				return
 			}
 
 			//wrong otp: increment attempts and lock at 5
 			if sig.Code != otpCode {
 				attempts++
-				logger.Warn("Invalid OPT", "email", input.Email, "attempts", attempts)
+				logger.Warn("Invalid OTP", "user_id", input.UserID, "attempts", attempts)
 
 				if attempts >= 5 {
 					workflowErr = temporal.NewNonRetryableApplicationError(
@@ -92,7 +95,12 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 				return
 			}
 
+			// A valid OTP completes the registration workflow. Set both state
+			// flags explicitly so the selector loop cannot continue waiting on
+			// the resend channel or the expiry timer after verification.
 			verified = true
+			done = true
+			logger.Info("OTP verified; completing registration", "user_id", input.UserID)
 
 		})
 
@@ -109,6 +117,13 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 			otpCode = newOTPCode
 			otpExpiresAt = workflow.Now(ctx).Add(15 * time.Minute)
 			attempts = 0
+
+			updateErr := workflow.ExecuteActivity(ctx, a.UpdateProspect, input.UserID, otpCode).Get(ctx, nil)
+			if updateErr != nil {
+				workflowErr = updateErr
+				done = true
+				return
+			}
 
 			sendErr := workflow.ExecuteActivity(ctx, a.SendOTPEmail, input.Email, otpCode).Get(ctx, nil)
 			if sendErr != nil {
@@ -143,5 +158,5 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 		return workflowErr
 	}
 
-	return workflow.ExecuteActivity(ctx, a.CreateAccount, input.Email, input.Password).Get(ctx, nil)
+	return nil
 }

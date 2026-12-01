@@ -24,8 +24,30 @@ func (a *Activities) SendOTPEmail(ctx context.Context, email string, otp string)
 	return nil
 }
 
-func (a *Activities) CreateAccount(ctx context.Context, email string, password string) error {
-	response, err := a.CredentialClient.SignUp(ctx, &credentialv1.SignUpRequest{Email: email, Password: password})
+func (a *Activities) CreateProspect(ctx context.Context, userID int32, otp string) error {
+	response, err := a.CredentialClient.CreateProspect(ctx, &credentialv1.CreateProspectRequest{UserId: userID, Otp: otp})
+	if err != nil {
+		return err
+	}
+	if !response.GetIsValid() {
+		return temporal.NewNonRetryableApplicationError(response.GetMessage(), "ValidationError", nil)
+	}
+	return nil
+}
+
+func (a *Activities) UpdateProspect(ctx context.Context, userID int32, otp string) error {
+	response, err := a.CredentialClient.UpdateProspect(ctx, &credentialv1.UpdateProspectRequest{UserId: userID, Otp: otp})
+	if err != nil {
+		return err
+	}
+	if !response.GetIsValid() {
+		return temporal.NewNonRetryableApplicationError(response.GetMessage(), "ValidationError", nil)
+	}
+	return nil
+}
+
+func (a *Activities) VerifyProspect(ctx context.Context, userID int32, otp string) error {
+	response, err := a.CredentialClient.VerifyProspect(ctx, &credentialv1.VerifyProspectRequest{UserId: userID, Otp: otp})
 	if err != nil {
 		return err
 	}

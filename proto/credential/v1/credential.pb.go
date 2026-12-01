@@ -2,7 +2,7 @@
 // versions:
 // 	protoc-gen-go v1.36.12
 // 	protoc        v3.21.12
-// source: credential.proto
+// source: proto/credential/v1/credential.proto
 
 package credentialv1
 
@@ -31,7 +31,7 @@ type SignInRequest struct {
 
 func (x *SignInRequest) Reset() {
 	*x = SignInRequest{}
-	mi := &file_credential_proto_msgTypes[0]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43,7 +43,7 @@ func (x *SignInRequest) String() string {
 func (*SignInRequest) ProtoMessage() {}
 
 func (x *SignInRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[0]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -56,7 +56,7 @@ func (x *SignInRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInRequest.ProtoReflect.Descriptor instead.
 func (*SignInRequest) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{0}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *SignInRequest) GetEmail() string {
@@ -84,7 +84,7 @@ type SignInResponse struct {
 
 func (x *SignInResponse) Reset() {
 	*x = SignInResponse{}
-	mi := &file_credential_proto_msgTypes[1]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -96,7 +96,7 @@ func (x *SignInResponse) String() string {
 func (*SignInResponse) ProtoMessage() {}
 
 func (x *SignInResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[1]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -109,7 +109,7 @@ func (x *SignInResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignInResponse.ProtoReflect.Descriptor instead.
 func (*SignInResponse) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{1}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *SignInResponse) GetIsValid() bool {
@@ -143,7 +143,7 @@ type SignUpRequest struct {
 
 func (x *SignUpRequest) Reset() {
 	*x = SignUpRequest{}
-	mi := &file_credential_proto_msgTypes[2]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -155,7 +155,7 @@ func (x *SignUpRequest) String() string {
 func (*SignUpRequest) ProtoMessage() {}
 
 func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[2]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -168,7 +168,7 @@ func (x *SignUpRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignUpRequest.ProtoReflect.Descriptor instead.
 func (*SignUpRequest) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{2}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *SignUpRequest) GetEmail() string {
@@ -196,7 +196,7 @@ type SignUpResponse struct {
 
 func (x *SignUpResponse) Reset() {
 	*x = SignUpResponse{}
-	mi := &file_credential_proto_msgTypes[3]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -208,7 +208,7 @@ func (x *SignUpResponse) String() string {
 func (*SignUpResponse) ProtoMessage() {}
 
 func (x *SignUpResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[3]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -221,7 +221,7 @@ func (x *SignUpResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SignUpResponse.ProtoReflect.Descriptor instead.
 func (*SignUpResponse) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{3}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *SignUpResponse) GetIsValid() bool {
@@ -247,15 +247,15 @@ func (x *SignUpResponse) GetMessage() string {
 
 type CreateProspectRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Email         string                 `protobuf:"bytes,1,opt,name=email,proto3" json:"email,omitempty"`
-	Password      string                 `protobuf:"bytes,2,opt,name=password,proto3" json:"password,omitempty"`
+	UserId        int32                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Otp           string                 `protobuf:"bytes,2,opt,name=otp,proto3" json:"otp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *CreateProspectRequest) Reset() {
 	*x = CreateProspectRequest{}
-	mi := &file_credential_proto_msgTypes[4]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +267,7 @@ func (x *CreateProspectRequest) String() string {
 func (*CreateProspectRequest) ProtoMessage() {}
 
 func (x *CreateProspectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[4]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,19 +280,19 @@ func (x *CreateProspectRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProspectRequest.ProtoReflect.Descriptor instead.
 func (*CreateProspectRequest) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{4}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *CreateProspectRequest) GetEmail() string {
+func (x *CreateProspectRequest) GetUserId() int32 {
 	if x != nil {
-		return x.Email
+		return x.UserId
 	}
-	return ""
+	return 0
 }
 
-func (x *CreateProspectRequest) GetPassword() string {
+func (x *CreateProspectRequest) GetOtp() string {
 	if x != nil {
-		return x.Password
+		return x.Otp
 	}
 	return ""
 }
@@ -308,7 +308,7 @@ type CreateProspectResponse struct {
 
 func (x *CreateProspectResponse) Reset() {
 	*x = CreateProspectResponse{}
-	mi := &file_credential_proto_msgTypes[5]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -320,7 +320,7 @@ func (x *CreateProspectResponse) String() string {
 func (*CreateProspectResponse) ProtoMessage() {}
 
 func (x *CreateProspectResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[5]
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -333,7 +333,7 @@ func (x *CreateProspectResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateProspectResponse.ProtoReflect.Descriptor instead.
 func (*CreateProspectResponse) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{5}
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateProspectResponse) GetIsValid() bool {
@@ -357,28 +357,29 @@ func (x *CreateProspectResponse) GetMessage() string {
 	return ""
 }
 
-type ActivateProspectRequest struct {
+type UpdateProspectRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	ProspectId    string                 `protobuf:"bytes,1,opt,name=prospect_id,json=prospectId,proto3" json:"prospect_id,omitempty"`
+	UserId        int32                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Otp           string                 `protobuf:"bytes,2,opt,name=otp,proto3" json:"otp,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ActivateProspectRequest) Reset() {
-	*x = ActivateProspectRequest{}
-	mi := &file_credential_proto_msgTypes[6]
+func (x *UpdateProspectRequest) Reset() {
+	*x = UpdateProspectRequest{}
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ActivateProspectRequest) String() string {
+func (x *UpdateProspectRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ActivateProspectRequest) ProtoMessage() {}
+func (*UpdateProspectRequest) ProtoMessage() {}
 
-func (x *ActivateProspectRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_credential_proto_msgTypes[6]
+func (x *UpdateProspectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -389,23 +390,186 @@ func (x *ActivateProspectRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ActivateProspectRequest.ProtoReflect.Descriptor instead.
-func (*ActivateProspectRequest) Descriptor() ([]byte, []int) {
-	return file_credential_proto_rawDescGZIP(), []int{6}
+// Deprecated: Use UpdateProspectRequest.ProtoReflect.Descriptor instead.
+func (*UpdateProspectRequest) Descriptor() ([]byte, []int) {
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *ActivateProspectRequest) GetProspectId() string {
+func (x *UpdateProspectRequest) GetUserId() int32 {
 	if x != nil {
-		return x.ProspectId
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *UpdateProspectRequest) GetOtp() string {
+	if x != nil {
+		return x.Otp
 	}
 	return ""
 }
 
-var File_credential_proto protoreflect.FileDescriptor
+type UpdateProspectResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IsValid       bool                   `protobuf:"varint,1,opt,name=is_valid,json=isValid,proto3" json:"is_valid,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
 
-const file_credential_proto_rawDesc = "" +
+func (x *UpdateProspectResponse) Reset() {
+	*x = UpdateProspectResponse{}
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateProspectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateProspectResponse) ProtoMessage() {}
+
+func (x *UpdateProspectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateProspectResponse.ProtoReflect.Descriptor instead.
+func (*UpdateProspectResponse) Descriptor() ([]byte, []int) {
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *UpdateProspectResponse) GetIsValid() bool {
+	if x != nil {
+		return x.IsValid
+	}
+	return false
+}
+
+func (x *UpdateProspectResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+type VerifyProspectRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	UserId        int32                  `protobuf:"varint,1,opt,name=user_id,json=userId,proto3" json:"user_id,omitempty"`
+	Otp           string                 `protobuf:"bytes,2,opt,name=otp,proto3" json:"otp,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyProspectRequest) Reset() {
+	*x = VerifyProspectRequest{}
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyProspectRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyProspectRequest) ProtoMessage() {}
+
+func (x *VerifyProspectRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyProspectRequest.ProtoReflect.Descriptor instead.
+func (*VerifyProspectRequest) Descriptor() ([]byte, []int) {
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *VerifyProspectRequest) GetUserId() int32 {
+	if x != nil {
+		return x.UserId
+	}
+	return 0
+}
+
+func (x *VerifyProspectRequest) GetOtp() string {
+	if x != nil {
+		return x.Otp
+	}
+	return ""
+}
+
+type VerifyProspectResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	IsValid       bool                   `protobuf:"varint,1,opt,name=is_valid,json=isValid,proto3" json:"is_valid,omitempty"`
+	Message       string                 `protobuf:"bytes,2,opt,name=message,proto3" json:"message,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VerifyProspectResponse) Reset() {
+	*x = VerifyProspectResponse{}
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VerifyProspectResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VerifyProspectResponse) ProtoMessage() {}
+
+func (x *VerifyProspectResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_proto_credential_v1_credential_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VerifyProspectResponse.ProtoReflect.Descriptor instead.
+func (*VerifyProspectResponse) Descriptor() ([]byte, []int) {
+	return file_proto_credential_v1_credential_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *VerifyProspectResponse) GetIsValid() bool {
+	if x != nil {
+		return x.IsValid
+	}
+	return false
+}
+
+func (x *VerifyProspectResponse) GetMessage() string {
+	if x != nil {
+		return x.Message
+	}
+	return ""
+}
+
+var File_proto_credential_v1_credential_proto protoreflect.FileDescriptor
+
+const file_proto_credential_v1_credential_proto_rawDesc = "" +
 	"\n" +
-	"\x10credential.proto\x12\rcredential.v1\"A\n" +
+	"$proto/credential/v1/credential.proto\x12\rcredential.v1\"A\n" +
 	"\rSignInRequest\x12\x14\n" +
 	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
 	"\bpassword\x18\x02 \x01(\tR\bpassword\"^\n" +
@@ -419,82 +583,97 @@ const file_credential_proto_rawDesc = "" +
 	"\x0eSignUpResponse\x12\x19\n" +
 	"\bis_valid\x18\x01 \x01(\bR\aisValid\x12\x17\n" +
 	"\auser_id\x18\x02 \x01(\tR\x06userId\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage\"I\n" +
-	"\x15CreateProspectRequest\x12\x14\n" +
-	"\x05email\x18\x01 \x01(\tR\x05email\x12\x1a\n" +
-	"\bpassword\x18\x02 \x01(\tR\bpassword\"n\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"B\n" +
+	"\x15CreateProspectRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x10\n" +
+	"\x03otp\x18\x02 \x01(\tR\x03otp\"n\n" +
 	"\x16CreateProspectResponse\x12\x19\n" +
 	"\bis_valid\x18\x01 \x01(\bR\aisValid\x12\x1f\n" +
 	"\vprospect_id\x18\x02 \x01(\tR\n" +
 	"prospectId\x12\x18\n" +
-	"\amessage\x18\x03 \x01(\tR\amessage\":\n" +
-	"\x17ActivateProspectRequest\x12\x1f\n" +
-	"\vprospect_id\x18\x01 \x01(\tR\n" +
-	"prospectId2\xdb\x02\n" +
+	"\amessage\x18\x03 \x01(\tR\amessage\"B\n" +
+	"\x15UpdateProspectRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x10\n" +
+	"\x03otp\x18\x02 \x01(\tR\x03otp\"M\n" +
+	"\x16UpdateProspectResponse\x12\x19\n" +
+	"\bis_valid\x18\x01 \x01(\bR\aisValid\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage\"B\n" +
+	"\x15VerifyProspectRequest\x12\x17\n" +
+	"\auser_id\x18\x01 \x01(\x05R\x06userId\x12\x10\n" +
+	"\x03otp\x18\x02 \x01(\tR\x03otp\"M\n" +
+	"\x16VerifyProspectResponse\x12\x19\n" +
+	"\bis_valid\x18\x01 \x01(\bR\aisValid\x12\x18\n" +
+	"\amessage\x18\x02 \x01(\tR\amessage2\xbe\x03\n" +
 	"\x11CredentialService\x12E\n" +
 	"\x06SignIn\x12\x1c.credential.v1.SignInRequest\x1a\x1d.credential.v1.SignInResponse\x12E\n" +
 	"\x06SignUp\x12\x1c.credential.v1.SignUpRequest\x1a\x1d.credential.v1.SignUpResponse\x12]\n" +
-	"\x0eCreateProspect\x12$.credential.v1.CreateProspectRequest\x1a%.credential.v1.CreateProspectResponse\x12Y\n" +
-	"\x10ActivateProspect\x12&.credential.v1.ActivateProspectRequest\x1a\x1d.credential.v1.SignUpResponseB0Z.simple-webser/proto/credential/v1;credentialv1b\x06proto3"
+	"\x0eCreateProspect\x12$.credential.v1.CreateProspectRequest\x1a%.credential.v1.CreateProspectResponse\x12]\n" +
+	"\x0eUpdateProspect\x12$.credential.v1.UpdateProspectRequest\x1a%.credential.v1.UpdateProspectResponse\x12]\n" +
+	"\x0eVerifyProspect\x12$.credential.v1.VerifyProspectRequest\x1a%.credential.v1.VerifyProspectResponseB0Z.simple-webser/proto/credential/v1;credentialv1b\x06proto3"
 
 var (
-	file_credential_proto_rawDescOnce sync.Once
-	file_credential_proto_rawDescData []byte
+	file_proto_credential_v1_credential_proto_rawDescOnce sync.Once
+	file_proto_credential_v1_credential_proto_rawDescData []byte
 )
 
-func file_credential_proto_rawDescGZIP() []byte {
-	file_credential_proto_rawDescOnce.Do(func() {
-		file_credential_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_credential_proto_rawDesc), len(file_credential_proto_rawDesc)))
+func file_proto_credential_v1_credential_proto_rawDescGZIP() []byte {
+	file_proto_credential_v1_credential_proto_rawDescOnce.Do(func() {
+		file_proto_credential_v1_credential_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_proto_credential_v1_credential_proto_rawDesc), len(file_proto_credential_v1_credential_proto_rawDesc)))
 	})
-	return file_credential_proto_rawDescData
+	return file_proto_credential_v1_credential_proto_rawDescData
 }
 
-var file_credential_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
-var file_credential_proto_goTypes = []any{
-	(*SignInRequest)(nil),           // 0: credential.v1.SignInRequest
-	(*SignInResponse)(nil),          // 1: credential.v1.SignInResponse
-	(*SignUpRequest)(nil),           // 2: credential.v1.SignUpRequest
-	(*SignUpResponse)(nil),          // 3: credential.v1.SignUpResponse
-	(*CreateProspectRequest)(nil),   // 4: credential.v1.CreateProspectRequest
-	(*CreateProspectResponse)(nil),  // 5: credential.v1.CreateProspectResponse
-	(*ActivateProspectRequest)(nil), // 6: credential.v1.ActivateProspectRequest
+var file_proto_credential_v1_credential_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_proto_credential_v1_credential_proto_goTypes = []any{
+	(*SignInRequest)(nil),          // 0: credential.v1.SignInRequest
+	(*SignInResponse)(nil),         // 1: credential.v1.SignInResponse
+	(*SignUpRequest)(nil),          // 2: credential.v1.SignUpRequest
+	(*SignUpResponse)(nil),         // 3: credential.v1.SignUpResponse
+	(*CreateProspectRequest)(nil),  // 4: credential.v1.CreateProspectRequest
+	(*CreateProspectResponse)(nil), // 5: credential.v1.CreateProspectResponse
+	(*UpdateProspectRequest)(nil),  // 6: credential.v1.UpdateProspectRequest
+	(*UpdateProspectResponse)(nil), // 7: credential.v1.UpdateProspectResponse
+	(*VerifyProspectRequest)(nil),  // 8: credential.v1.VerifyProspectRequest
+	(*VerifyProspectResponse)(nil), // 9: credential.v1.VerifyProspectResponse
 }
-var file_credential_proto_depIdxs = []int32{
+var file_proto_credential_v1_credential_proto_depIdxs = []int32{
 	0, // 0: credential.v1.CredentialService.SignIn:input_type -> credential.v1.SignInRequest
 	2, // 1: credential.v1.CredentialService.SignUp:input_type -> credential.v1.SignUpRequest
 	4, // 2: credential.v1.CredentialService.CreateProspect:input_type -> credential.v1.CreateProspectRequest
-	6, // 3: credential.v1.CredentialService.ActivateProspect:input_type -> credential.v1.ActivateProspectRequest
-	1, // 4: credential.v1.CredentialService.SignIn:output_type -> credential.v1.SignInResponse
-	3, // 5: credential.v1.CredentialService.SignUp:output_type -> credential.v1.SignUpResponse
-	5, // 6: credential.v1.CredentialService.CreateProspect:output_type -> credential.v1.CreateProspectResponse
-	3, // 7: credential.v1.CredentialService.ActivateProspect:output_type -> credential.v1.SignUpResponse
-	4, // [4:8] is the sub-list for method output_type
-	0, // [0:4] is the sub-list for method input_type
+	6, // 3: credential.v1.CredentialService.UpdateProspect:input_type -> credential.v1.UpdateProspectRequest
+	8, // 4: credential.v1.CredentialService.VerifyProspect:input_type -> credential.v1.VerifyProspectRequest
+	1, // 5: credential.v1.CredentialService.SignIn:output_type -> credential.v1.SignInResponse
+	3, // 6: credential.v1.CredentialService.SignUp:output_type -> credential.v1.SignUpResponse
+	5, // 7: credential.v1.CredentialService.CreateProspect:output_type -> credential.v1.CreateProspectResponse
+	7, // 8: credential.v1.CredentialService.UpdateProspect:output_type -> credential.v1.UpdateProspectResponse
+	9, // 9: credential.v1.CredentialService.VerifyProspect:output_type -> credential.v1.VerifyProspectResponse
+	5, // [5:10] is the sub-list for method output_type
+	0, // [0:5] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
 }
 
-func init() { file_credential_proto_init() }
-func file_credential_proto_init() {
-	if File_credential_proto != nil {
+func init() { file_proto_credential_v1_credential_proto_init() }
+func file_proto_credential_v1_credential_proto_init() {
+	if File_proto_credential_v1_credential_proto != nil {
 		return
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
-			RawDescriptor: unsafe.Slice(unsafe.StringData(file_credential_proto_rawDesc), len(file_credential_proto_rawDesc)),
+			RawDescriptor: unsafe.Slice(unsafe.StringData(file_proto_credential_v1_credential_proto_rawDesc), len(file_proto_credential_v1_credential_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
-		GoTypes:           file_credential_proto_goTypes,
-		DependencyIndexes: file_credential_proto_depIdxs,
-		MessageInfos:      file_credential_proto_msgTypes,
+		GoTypes:           file_proto_credential_v1_credential_proto_goTypes,
+		DependencyIndexes: file_proto_credential_v1_credential_proto_depIdxs,
+		MessageInfos:      file_proto_credential_v1_credential_proto_msgTypes,
 	}.Build()
-	File_credential_proto = out.File
-	file_credential_proto_goTypes = nil
-	file_credential_proto_depIdxs = nil
+	File_proto_credential_v1_credential_proto = out.File
+	file_proto_credential_v1_credential_proto_goTypes = nil
+	file_proto_credential_v1_credential_proto_depIdxs = nil
 }
