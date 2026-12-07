@@ -14,9 +14,10 @@ import (
 
 type credentialClientStub struct {
 	credentialv1.CredentialServiceClient
-	createProspect func(*credentialv1.CreateProspectRequest) (*credentialv1.CreateProspectResponse, error)
-	updateProspect func(*credentialv1.UpdateProspectRequest) (*credentialv1.UpdateProspectResponse, error)
-	verifyProspect func(*credentialv1.VerifyProspectRequest) (*credentialv1.VerifyProspectResponse, error)
+	createProspect       func(*credentialv1.CreateProspectRequest) (*credentialv1.CreateProspectResponse, error)
+	updateProspect       func(*credentialv1.UpdateProspectRequest) (*credentialv1.UpdateProspectResponse, error)
+	verifyProspect       func(*credentialv1.VerifyProspectRequest) (*credentialv1.VerifyProspectResponse, error)
+	deleteUnverifiedUser func(*credentialv1.DeleteUnverifiedUserRequest) (*credentialv1.DeleteUnverifiedUserResponse, error)
 }
 
 func (s *credentialClientStub) CreateProspect(
@@ -41,6 +42,14 @@ func (s *credentialClientStub) VerifyProspect(
 	_ ...grpc.CallOption,
 ) (*credentialv1.VerifyProspectResponse, error) {
 	return s.verifyProspect(req)
+}
+
+func (s *credentialClientStub) DeleteUnverifiedUser(
+	_ context.Context,
+	req *credentialv1.DeleteUnverifiedUserRequest,
+	_ ...grpc.CallOption,
+) (*credentialv1.DeleteUnverifiedUserResponse, error) {
+	return s.deleteUnverifiedUser(req)
 }
 
 func TestActivitiesCreateProspect(t *testing.T) {
@@ -172,6 +181,21 @@ func TestActivitiesVerifyProspect(t *testing.T) {
 			err := NewActivities(client).VerifyProspect(context.Background(), testUser, testOTP)
 			assertActivityError(t, err, test.expectedErr, test.callErr)
 		})
+	}
+}
+
+func TestActivitiesDeleteUnverifiedUser(t *testing.T) {
+	client := &credentialClientStub{
+		deleteUnverifiedUser: func(req *credentialv1.DeleteUnverifiedUserRequest) (*credentialv1.DeleteUnverifiedUserResponse, error) {
+			if req.GetUserId() != testUser {
+				t.Errorf("unexpected delete request: %+v", req)
+			}
+			return &credentialv1.DeleteUnverifiedUserResponse{IsValid: true}, nil
+		},
+	}
+
+	if err := NewActivities(client).DeleteUnverifiedUser(context.Background(), testUser); err != nil {
+		t.Fatalf("expected no error, got %v", err)
 	}
 }
 

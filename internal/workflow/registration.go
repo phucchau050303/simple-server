@@ -143,6 +143,12 @@ func RegistrationWorkflow(ctx workflow.Context, input RegistrationInput) error {
 				return
 			}
 
+			if cleanupErr := workflow.ExecuteActivity(ctx, a.DeleteUnverifiedUser, input.UserID).Get(ctx, nil); cleanupErr != nil {
+				workflowErr = cleanupErr
+				done = true
+				return
+			}
+
 			workflowErr = temporal.NewNonRetryableApplicationError(
 				"Registration expired after 24 hours",
 				"RegistrationExpired",

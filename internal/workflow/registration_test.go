@@ -167,6 +167,9 @@ func TestRegistrationWorkflowExpiresAfter24Hours(t *testing.T) {
 	env.OnActivity(activities.SendOTPEmail, mock.Anything, testEmail, testOTP).
 		Return(nil).
 		Once()
+	env.OnActivity(activities.DeleteUnverifiedUser, mock.Anything, testUser).
+		Return(nil).
+		Once()
 
 	env.ExecuteWorkflow(RegistrationWorkflow, RegistrationInput{
 		UserID: testUser,

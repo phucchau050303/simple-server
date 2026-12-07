@@ -56,3 +56,14 @@ func (a *Activities) VerifyProspect(ctx context.Context, userID int32, otp strin
 	}
 	return nil
 }
+
+func (a *Activities) DeleteUnverifiedUser(ctx context.Context, userID int32) error {
+	response, err := a.CredentialClient.DeleteUnverifiedUser(ctx, &credentialv1.DeleteUnverifiedUserRequest{UserId: userID})
+	if err != nil {
+		return err
+	}
+	if !response.GetIsValid() {
+		return temporal.NewNonRetryableApplicationError(response.GetMessage(), "ValidationError", nil)
+	}
+	return nil
+}
