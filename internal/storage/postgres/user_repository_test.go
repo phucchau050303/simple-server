@@ -7,6 +7,7 @@ import (
 	"errors"
 	"regexp"
 	"testing"
+	"time"
 
 	"github.com/DATA-DOG/go-sqlmock"
 )
@@ -63,7 +64,7 @@ func TestUserRepositoryFindCredentials(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			repo, mock := newTestUserRepository(t)
-			query := expectQuery(mock, "SELECT id, password_hash FROM users WHERE email = $1").
+			query := expectQuery(mock, "SELECT id, password_hash FROM users WHERE email = $1 AND verified = TRUE AND deleted_at IS NULL").
 				WithArgs("user@example.com")
 			if test.queryErr != nil {
 				query.WillReturnError(test.queryErr)
@@ -121,7 +122,7 @@ func TestUserRepositoryExists(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			repo, mock := newTestUserRepository(t)
-			query := expectQuery(mock, "SELECT id FROM users WHERE email = $1").
+			query := expectQuery(mock, "SELECT id FROM users WHERE email = $1 AND deleted_at IS NULL").
 				WithArgs("user@example.com")
 			if test.queryErr != nil {
 				query.WillReturnError(test.queryErr)
@@ -231,21 +232,43 @@ func TestUserRepositoryCreateProspect(t *testing.T) {
 func TestUserRepositoryUpdateProspect(t *testing.T) {
 	tests := []struct {
 		name        string
+		updatedAt   time.Time
+		locked      bool
+		selectErr   error
 		result      driver.Result
 		execErr     error
 		expectedErr error
 	}{
 		{
-			name:   "success",
-			result: sqlmock.NewResult(0, 1),
+			name:      "success",
+			updatedAt: time.Now().Add(-2 * time.Minute),
+			result:    sqlmock.NewResult(0, 1),
 		},
 		{
-			name:        "prospect not found",
+			name:        "prospect not found on select",
+			selectErr:   sql.ErrNoRows,
+			expectedErr: sql.ErrNoRows,
+		},
+		{
+			name:        "account locked",
+			updatedAt:   time.Now().Add(-2 * time.Minute),
+			locked:      true,
+			expectedErr: errors.New("account is locked due to too many failed attempts"),
+		},
+		{
+			name:        "rate limited",
+			updatedAt:   time.Now().Add(-10 * time.Second),
+			expectedErr: errors.New("please wait before requesting a new OTP"),
+		},
+		{
+			name:        "prospect not found on update",
+			updatedAt:   time.Now().Add(-2 * time.Minute),
 			result:      sqlmock.NewResult(0, 0),
 			expectedErr: sql.ErrNoRows,
 		},
 		{
 			name:        "update error",
+			updatedAt:   time.Now().Add(-2 * time.Minute),
 			execErr:     errors.New("update failed"),
 			expectedErr: errors.New("update failed"),
 		},
@@ -254,13 +277,21 @@ func TestUserRepositoryUpdateProspect(t *testing.T) {
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			repo, mock := newTestUserRepository(t)
-			exec := expectExec(mock,
-				"UPDATE prospects SET otp = $2, updated_at = NOW() WHERE user_id = $1",
-			).WithArgs(42, "654321")
-			if test.execErr != nil {
-				exec.WillReturnError(test.execErr)
+			selectQuery := expectQuery(mock, "SELECT updated_at, locked FROM prospects WHERE user_id = $1").WithArgs(42)
+			if test.selectErr != nil {
+				selectQuery.WillReturnError(test.selectErr)
 			} else {
-				exec.WillReturnResult(test.result)
+				selectQuery.WillReturnRows(sqlmock.NewRows([]string{"updated_at", "locked"}).AddRow(test.updatedAt, test.locked))
+				if !test.locked && time.Since(test.updatedAt) >= resendCooldown {
+					exec := expectExec(mock,
+						"UPDATE prospects SET otp = $2, attempts = 0, updated_at = NOW() WHERE user_id = $1 AND locked = FALSE",
+					).WithArgs(42, "654321")
+					if test.execErr != nil {
+						exec.WillReturnError(test.execErr)
+					} else {
+						exec.WillReturnResult(test.result)
+					}
+				}
 			}
 
 			err := repo.UpdateProspect(context.Background(), 42, "654321")
@@ -279,20 +310,28 @@ func TestUserRepositoryUpdateProspect(t *testing.T) {
 }
 
 func TestUserRepositoryVerifyProspect(t *testing.T) {
+	freshUpdatedAt := time.Now().Add(-1 * time.Minute)
+	expiredUpdatedAt := time.Now().Add(-20 * time.Minute)
+
 	tests := []struct {
-		name        string
-		storedOTP   string
-		beginErr    error
-		queryErr    error
-		updateErr   error
-		updateRows  int64
-		deleteErr   error
-		commitErr   error
-		expectedErr error
+		name           string
+		storedOTP      string
+		updatedAt      time.Time
+		attempts       int
+		locked         bool
+		beginErr       error
+		queryErr       error
+		attemptExecErr error
+		updateErr      error
+		updateRows     int64
+		deleteErr      error
+		commitErr      error
+		expectedErr    error
 	}{
 		{
 			name:       "success",
 			storedOTP:  "123456",
+			updatedAt:  freshUpdatedAt,
 			updateRows: 1,
 		},
 		{
@@ -306,25 +345,59 @@ func TestUserRepositoryVerifyProspect(t *testing.T) {
 			expectedErr: sql.ErrNoRows,
 		},
 		{
-			name:        "invalid OTP",
+			name:        "already locked",
+			storedOTP:   "123456",
+			updatedAt:   freshUpdatedAt,
+			attempts:    5,
+			locked:      true,
+			expectedErr: errors.New("account is locked due to too many failed attempts"),
+		},
+		{
+			name:        "expired OTP",
+			storedOTP:   "123456",
+			updatedAt:   expiredUpdatedAt,
+			expectedErr: errors.New("OTP has expired, please request a new one"),
+		},
+		{
+			name:        "invalid OTP increments attempts",
 			storedOTP:   "000000",
-			expectedErr: errors.New("invalid OTP"),
+			updatedAt:   freshUpdatedAt,
+			attempts:    1,
+			expectedErr: errors.New("invalid OTP, 3 attempts remaining"),
+		},
+		{
+			name:        "fifth invalid OTP locks account",
+			storedOTP:   "000000",
+			updatedAt:   freshUpdatedAt,
+			attempts:    4,
+			expectedErr: errors.New("account is locked due to too many failed attempts"),
+		},
+		{
+			name:           "invalid OTP update attempts error",
+			storedOTP:      "000000",
+			updatedAt:      freshUpdatedAt,
+			attempts:       0,
+			attemptExecErr: errors.New("attempts update failed"),
+			expectedErr:    errors.New("attempts update failed"),
 		},
 		{
 			name:        "user update error",
 			storedOTP:   "123456",
+			updatedAt:   freshUpdatedAt,
 			updateErr:   errors.New("user update failed"),
 			expectedErr: errors.New("user update failed"),
 		},
 		{
 			name:        "user not found during update",
 			storedOTP:   "123456",
+			updatedAt:   freshUpdatedAt,
 			updateRows:  0,
 			expectedErr: sql.ErrNoRows,
 		},
 		{
 			name:        "delete error",
 			storedOTP:   "123456",
+			updatedAt:   freshUpdatedAt,
 			updateRows:  1,
 			deleteErr:   errors.New("delete failed"),
 			expectedErr: errors.New("delete failed"),
@@ -332,6 +405,7 @@ func TestUserRepositoryVerifyProspect(t *testing.T) {
 		{
 			name:        "commit error",
 			storedOTP:   "123456",
+			updatedAt:   freshUpdatedAt,
 			updateRows:  1,
 			commitErr:   errors.New("commit failed"),
 			expectedErr: errors.New("commit failed"),
@@ -346,16 +420,30 @@ func TestUserRepositoryVerifyProspect(t *testing.T) {
 			} else {
 				mock.ExpectBegin()
 				if test.queryErr != nil {
-					expectQuery(mock, "SELECT otp FROM prospects WHERE user_id = $1 FOR UPDATE").
+					expectQuery(mock, "SELECT otp, updated_at, attempts, locked FROM prospects WHERE user_id = $1 FOR UPDATE").
 						WithArgs(42).
 						WillReturnError(test.queryErr)
+					mock.ExpectRollback()
 				} else {
-					expectQuery(mock, "SELECT otp FROM prospects WHERE user_id = $1 FOR UPDATE").
+					expectQuery(mock, "SELECT otp, updated_at, attempts, locked FROM prospects WHERE user_id = $1 FOR UPDATE").
 						WithArgs(42).
-						WillReturnRows(sqlmock.NewRows([]string{"otp"}).AddRow(test.storedOTP))
+						WillReturnRows(sqlmock.NewRows([]string{"otp", "updated_at", "attempts", "locked"}).
+							AddRow(test.storedOTP, test.updatedAt, test.attempts, test.locked))
 
-					if test.storedOTP != "123456" {
+					if test.locked || test.attempts >= maxOTPAttempts || time.Since(test.updatedAt) > otpTTL {
 						mock.ExpectRollback()
+					} else if test.storedOTP != "123456" {
+						nextAttempts := test.attempts + 1
+						isLocked := nextAttempts >= maxOTPAttempts
+						exec := expectExec(mock, "UPDATE prospects SET attempts = $2, locked = $3 WHERE user_id = $1").
+							WithArgs(42, nextAttempts, isLocked)
+						if test.attemptExecErr != nil {
+							exec.WillReturnError(test.attemptExecErr)
+							mock.ExpectRollback()
+						} else {
+							exec.WillReturnResult(sqlmock.NewResult(0, 1))
+							mock.ExpectCommit()
+						}
 					} else if test.updateErr != nil {
 						expectExec(mock, "UPDATE users SET verified = TRUE, updated_at = NOW() WHERE id = $1").
 							WithArgs(42).
@@ -400,5 +488,39 @@ func TestUserRepositoryVerifyProspect(t *testing.T) {
 				t.Errorf("unmet SQL expectations: %v", err)
 			}
 		})
+	}
+}
+
+func TestUserRepositoryDeleteUnverifiedUser(t *testing.T) {
+	repo, mock := newTestUserRepository(t)
+	expectExec(mock, "DELETE FROM users WHERE id = $1 AND verified = FALSE").
+		WithArgs(42).
+		WillReturnResult(sqlmock.NewResult(0, 1))
+
+	if err := repo.DeleteUnverifiedUser(context.Background(), 42); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet SQL expectations: %v", err)
+	}
+}
+
+func TestUserRepositoryFindProfile(t *testing.T) {
+	createdAt := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+	repo, mock := newTestUserRepository(t)
+	expectQuery(mock, "SELECT id, email, created_at FROM users WHERE id = $1 AND verified = TRUE AND deleted_at IS NULL").
+		WithArgs(42).
+		WillReturnRows(sqlmock.NewRows([]string{"id", "email", "created_at"}).AddRow(42, "user@example.com", createdAt))
+
+	profile, err := repo.FindProfile(context.Background(), 42)
+	if err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if profile.ID != 42 || profile.Email != "user@example.com" || !profile.Verified || !profile.CreatedAt.Equal(createdAt) {
+		t.Fatalf("unexpected profile: %+v", profile)
+	}
+	if err := mock.ExpectationsWereMet(); err != nil {
+		t.Errorf("unmet SQL expectations: %v", err)
 	}
 }

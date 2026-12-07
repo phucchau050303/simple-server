@@ -9,4 +9,6 @@ type Repository interface {
 	CreateProspect(ctx context.Context, userID int, otp string) error
 	UpdateProspect(ctx context.Context, userID int, otp string) error
 	VerifyProspect(ctx context.Context, userID int, otp string) error
+	DeleteUnverifiedUser(ctx context.Context, userID int) error
+	FindProfile(ctx context.Context, userID int) (User, error)
 }
