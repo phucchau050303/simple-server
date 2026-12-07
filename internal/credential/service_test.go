@@ -6,7 +6,9 @@ import (
 	"errors"
 	"strings"
 	"testing"
+	"time"
 
+	"simple-webser/internal/user"
 	"simple-webser/mocks"
 
 	"github.com/golang/mock/gomock"
@@ -403,4 +405,51 @@ func TestServiceVerifyProspect(t *testing.T) {
 			}
 		})
 	}
+}
+
+func TestServiceDeleteUnverifiedUser(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	repo := mocks.NewMockRepository(ctrl)
+	repo.EXPECT().DeleteUnverifiedUser(gomock.Any(), 42).Return(nil)
+
+	if err := NewService(repo).DeleteUnverifiedUser(context.Background(), 42); err != nil {
+		t.Fatalf("expected no error, got %v", err)
+	}
+	if err := NewService(repo).DeleteUnverifiedUser(context.Background(), 0); err == nil {
+		t.Fatal("expected validation error for userID=0")
+	}
+}
+
+func TestServiceGetProfile(t *testing.T) {
+	createdAt := time.Date(2026, 12, 1, 10, 0, 0, 0, time.UTC)
+
+	t.Run("success", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		repo := mocks.NewMockRepository(ctrl)
+		repo.EXPECT().FindProfile(gomock.Any(), 42).Return(user.User{
+			ID:        42,
+			Email:     "user@example.com",
+			Verified:  true,
+			CreatedAt: createdAt,
+		}, nil)
+
+		resp, err := NewService(repo).GetProfile(context.Background(), 42)
+		if err != nil || !resp.GetIsValid() || resp.GetEmail() != "user@example.com" || resp.GetUserId() != 42 {
+			t.Fatalf("unexpected response: resp=%+v err=%v", resp, err)
+		}
+	})
+
+	t.Run("not found", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		repo := mocks.NewMockRepository(ctrl)
+		repo.EXPECT().FindProfile(gomock.Any(), 42).Return(user.User{}, sql.ErrNoRows)
+
+		resp, err := NewService(repo).GetProfile(context.Background(), 42)
+		if err != nil || resp.GetIsValid() || resp.GetMessage() != "user not found" {
+			t.Fatalf("unexpected response: resp=%+v err=%v", resp, err)
+		}
+	})
 }

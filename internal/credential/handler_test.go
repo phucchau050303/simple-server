@@ -244,3 +244,28 @@ func TestServerVerifyProspect(t *testing.T) {
 		})
 	}
 }
+
+func TestServerDeleteUnverifiedUser(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	service := mocks.NewMockService(ctrl)
+	service.EXPECT().DeleteUnverifiedUser(gomock.Any(), 42).Return(nil)
+
+	resp, err := NewServer(service).DeleteUnverifiedUser(context.Background(), &credentialv1.DeleteUnverifiedUserRequest{UserId: 42})
+	if err != nil || !resp.GetIsValid() {
+		t.Fatalf("unexpected response: resp=%+v err=%v", resp, err)
+	}
+}
+
+func TestServerGetProfile(t *testing.T) {
+	ctrl := gomock.NewController(t)
+	defer ctrl.Finish()
+	service := mocks.NewMockService(ctrl)
+	want := &credentialv1.GetProfileResponse{IsValid: true, UserId: 42, Email: "user@example.com"}
+	service.EXPECT().GetProfile(gomock.Any(), 42).Return(want, nil)
+
+	resp, err := NewServer(service).GetProfile(context.Background(), &credentialv1.GetProfileRequest{UserId: 42})
+	if err != nil || resp != want {
+		t.Fatalf("unexpected response: resp=%+v err=%v", resp, err)
+	}
+}

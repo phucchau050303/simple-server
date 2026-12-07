@@ -50,3 +50,20 @@ func (s *Server) VerifyProspect(
 	}
 	return &credentialv1.VerifyProspectResponse{IsValid: true, Message: "prospect verified successfully"}, nil
 }
+
+func (s *Server) DeleteUnverifiedUser(
+	ctx context.Context,
+	req *credentialv1.DeleteUnverifiedUserRequest,
+) (*credentialv1.DeleteUnverifiedUserResponse, error) {
+	if err := s.service.DeleteUnverifiedUser(ctx, int(req.GetUserId())); err != nil {
+		return &credentialv1.DeleteUnverifiedUserResponse{IsValid: false, Message: err.Error()}, nil
+	}
+	return &credentialv1.DeleteUnverifiedUserResponse{IsValid: true, Message: "unverified user deleted successfully"}, nil
+}
+
+func (s *Server) GetProfile(
+	ctx context.Context,
+	req *credentialv1.GetProfileRequest,
+) (*credentialv1.GetProfileResponse, error) {
+	return s.service.GetProfile(ctx, int(req.GetUserId()))
+}

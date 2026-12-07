@@ -5,6 +5,7 @@ import (
 	"database/sql"
 	"fmt"
 	"strconv"
+	"time"
 
 	"simple-webser/internal/user"
 	credentialv1 "simple-webser/proto/credential/v1"
@@ -16,6 +17,8 @@ type Service interface {
 	CreateProspect(ctx context.Context, userID int, otp string) (*credentialv1.CreateProspectResponse, error)
 	UpdateProspect(ctx context.Context, userID int, otp string) error
 	VerifyProspect(ctx context.Context, userID int, otp string) error
+	DeleteUnverifiedUser(ctx context.Context, userID int) error
+	GetProfile(ctx context.Context, userID int) (*credentialv1.GetProfileResponse, error)
 }
 
 type service struct {
@@ -140,4 +143,43 @@ func (s *service) VerifyProspect(ctx context.Context, userID int, otp string) er
 		return fmt.Errorf("failed to verify prospect: %w", err)
 	}
 	return nil
+}
+
+func (s *service) DeleteUnverifiedUser(ctx context.Context, userID int) error {
+	if userID <= 0 {
+		return fmt.Errorf("user ID is required")
+	}
+
+	if err := s.users.DeleteUnverifiedUser(ctx, userID); err != nil {
+		return fmt.Errorf("failed to delete unverified user: %w", err)
+	}
+	return nil
+}
+
+func (s *service) GetProfile(ctx context.Context, userID int) (*credentialv1.GetProfileResponse, error) {
+	if userID <= 0 {
+		return &credentialv1.GetProfileResponse{
+			IsValid: false,
+			Message: "user ID is required",
+		}, nil
+	}
+
+	profile, err := s.users.FindProfile(ctx, userID)
+	if err == sql.ErrNoRows {
+		return &credentialv1.GetProfileResponse{
+			IsValid: false,
+			Message: "user not found",
+		}, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("failed to find user profile: %w", err)
+	}
+
+	return &credentialv1.GetProfileResponse{
+		IsValid:   true,
+		UserId:    int32(profile.ID),
+		Email:     profile.Email,
+		CreatedAt: profile.CreatedAt.UTC().Format(time.RFC3339),
+		Message:   "profile fetched successfully",
+	}, nil
 }
