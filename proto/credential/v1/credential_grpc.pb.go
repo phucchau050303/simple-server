@@ -19,11 +19,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	CredentialService_SignIn_FullMethodName         = "/credential.v1.CredentialService/SignIn"
-	CredentialService_SignUp_FullMethodName         = "/credential.v1.CredentialService/SignUp"
-	CredentialService_CreateProspect_FullMethodName = "/credential.v1.CredentialService/CreateProspect"
-	CredentialService_UpdateProspect_FullMethodName = "/credential.v1.CredentialService/UpdateProspect"
-	CredentialService_VerifyProspect_FullMethodName = "/credential.v1.CredentialService/VerifyProspect"
+	CredentialService_SignIn_FullMethodName               = "/credential.v1.CredentialService/SignIn"
+	CredentialService_SignUp_FullMethodName               = "/credential.v1.CredentialService/SignUp"
+	CredentialService_CreateProspect_FullMethodName       = "/credential.v1.CredentialService/CreateProspect"
+	CredentialService_UpdateProspect_FullMethodName       = "/credential.v1.CredentialService/UpdateProspect"
+	CredentialService_VerifyProspect_FullMethodName       = "/credential.v1.CredentialService/VerifyProspect"
+	CredentialService_DeleteUnverifiedUser_FullMethodName = "/credential.v1.CredentialService/DeleteUnverifiedUser"
+	CredentialService_GetProfile_FullMethodName           = "/credential.v1.CredentialService/GetProfile"
 )
 
 // CredentialServiceClient is the client API for CredentialService service.
@@ -35,6 +37,8 @@ type CredentialServiceClient interface {
 	CreateProspect(ctx context.Context, in *CreateProspectRequest, opts ...grpc.CallOption) (*CreateProspectResponse, error)
 	UpdateProspect(ctx context.Context, in *UpdateProspectRequest, opts ...grpc.CallOption) (*UpdateProspectResponse, error)
 	VerifyProspect(ctx context.Context, in *VerifyProspectRequest, opts ...grpc.CallOption) (*VerifyProspectResponse, error)
+	DeleteUnverifiedUser(ctx context.Context, in *DeleteUnverifiedUserRequest, opts ...grpc.CallOption) (*DeleteUnverifiedUserResponse, error)
+	GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error)
 }
 
 type credentialServiceClient struct {
@@ -95,6 +99,26 @@ func (c *credentialServiceClient) VerifyProspect(ctx context.Context, in *Verify
 	return out, nil
 }
 
+func (c *credentialServiceClient) DeleteUnverifiedUser(ctx context.Context, in *DeleteUnverifiedUserRequest, opts ...grpc.CallOption) (*DeleteUnverifiedUserResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteUnverifiedUserResponse)
+	err := c.cc.Invoke(ctx, CredentialService_DeleteUnverifiedUser_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *credentialServiceClient) GetProfile(ctx context.Context, in *GetProfileRequest, opts ...grpc.CallOption) (*GetProfileResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetProfileResponse)
+	err := c.cc.Invoke(ctx, CredentialService_GetProfile_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CredentialServiceServer is the server API for CredentialService service.
 // All implementations must embed UnimplementedCredentialServiceServer
 // for forward compatibility.
@@ -104,6 +128,8 @@ type CredentialServiceServer interface {
 	CreateProspect(context.Context, *CreateProspectRequest) (*CreateProspectResponse, error)
 	UpdateProspect(context.Context, *UpdateProspectRequest) (*UpdateProspectResponse, error)
 	VerifyProspect(context.Context, *VerifyProspectRequest) (*VerifyProspectResponse, error)
+	DeleteUnverifiedUser(context.Context, *DeleteUnverifiedUserRequest) (*DeleteUnverifiedUserResponse, error)
+	GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error)
 	mustEmbedUnimplementedCredentialServiceServer()
 }
 
@@ -128,6 +154,12 @@ func (UnimplementedCredentialServiceServer) UpdateProspect(context.Context, *Upd
 }
 func (UnimplementedCredentialServiceServer) VerifyProspect(context.Context, *VerifyProspectRequest) (*VerifyProspectResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method VerifyProspect not implemented")
+}
+func (UnimplementedCredentialServiceServer) DeleteUnverifiedUser(context.Context, *DeleteUnverifiedUserRequest) (*DeleteUnverifiedUserResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteUnverifiedUser not implemented")
+}
+func (UnimplementedCredentialServiceServer) GetProfile(context.Context, *GetProfileRequest) (*GetProfileResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetProfile not implemented")
 }
 func (UnimplementedCredentialServiceServer) mustEmbedUnimplementedCredentialServiceServer() {}
 func (UnimplementedCredentialServiceServer) testEmbeddedByValue()                           {}
@@ -240,6 +272,42 @@ func _CredentialService_VerifyProspect_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CredentialService_DeleteUnverifiedUser_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteUnverifiedUserRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CredentialServiceServer).DeleteUnverifiedUser(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CredentialService_DeleteUnverifiedUser_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CredentialServiceServer).DeleteUnverifiedUser(ctx, req.(*DeleteUnverifiedUserRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CredentialService_GetProfile_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetProfileRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CredentialServiceServer).GetProfile(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CredentialService_GetProfile_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CredentialServiceServer).GetProfile(ctx, req.(*GetProfileRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CredentialService_ServiceDesc is the grpc.ServiceDesc for CredentialService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -266,6 +334,14 @@ var CredentialService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "VerifyProspect",
 			Handler:    _CredentialService_VerifyProspect_Handler,
+		},
+		{
+			MethodName: "DeleteUnverifiedUser",
+			Handler:    _CredentialService_DeleteUnverifiedUser_Handler,
+		},
+		{
+			MethodName: "GetProfile",
+			Handler:    _CredentialService_GetProfile_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
