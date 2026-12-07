@@ -3,6 +3,7 @@ package registration
 import (
 	"encoding/json"
 	"net/http"
+	"simple-webser/internal/auth"
 	"strconv"
 	"time"
 )
@@ -199,7 +200,7 @@ func SignUpHandler(registrationService CredentialService) http.HandlerFunc {
 	}
 }
 
-func SignInHandler(registrationService CredentialService) http.HandlerFunc {
+func SignInHandler(registrationService CredentialService, tokens *auth.TokenManager) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		requestLog := RequestLogger(r)
 		w.Header().Set("Content-Type", "application/json")
@@ -254,8 +255,7 @@ func SignInHandler(registrationService CredentialService) http.HandlerFunc {
 
 		//if response is invalid, return 401 unauthorised
 		if !grpcResponse.GetIsValid() {
-			requestLog.Printf("Response from gRPC is invalid: %v", err)
-			//http.Error(w, grpcResponse.GetMessage(), http.StatusBadRequest)
+			requestLog.Printf("Response from gRPC is invalid: %s", grpcResponse.GetMessage())
 			w.WriteHeader(http.StatusUnauthorized)
 			response := map[string]string{
 				"error": grpcResponse.GetMessage(),
@@ -264,10 +264,67 @@ func SignInHandler(registrationService CredentialService) http.HandlerFunc {
 			return
 		}
 
-		//set content type of the header
+		userID, err := strconv.Atoi(grpcResponse.GetUserId())
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{
+				"error": "invalid user ID returned by credential service",
+			})
+			return
+		}
 
-		//set 200 OK status
+		token, err := tokens.GenerateToken(userID, reqBody.Email)
+		if err != nil {
+			requestLog.Printf("failed to generate JWT: %v", err)
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{
+				"error": "failed to issue access token",
+			})
+			return
+		}
+
 		w.WriteHeader(http.StatusOK)
-		w.Write([]byte(`{"message":"succesfully logged in"}`))
+		json.NewEncoder(w).Encode(map[string]string{
+			"message": "succesfully logged in",
+			"token":   token,
+		})
+	}
+}
+
+func UserProfileHandler(registrationService CredentialService) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Type", "application/json")
+
+		if r.Method != http.MethodGet {
+			w.WriteHeader(http.StatusMethodNotAllowed)
+			json.NewEncoder(w).Encode(map[string]string{"error": "method not allowed"})
+			return
+		}
+
+		userID, ok := UserIDFromContext(r.Context())
+		if !ok {
+			w.WriteHeader(http.StatusUnauthorized)
+			json.NewEncoder(w).Encode(map[string]string{"error": "unauthorized"})
+			return
+		}
+
+		profile, err := registrationService.GetProfile(r.Context(), userID)
+		if err != nil {
+			w.WriteHeader(http.StatusInternalServerError)
+			json.NewEncoder(w).Encode(map[string]string{"error": err.Error()})
+			return
+		}
+		if !profile.GetIsValid() {
+			w.WriteHeader(http.StatusNotFound)
+			json.NewEncoder(w).Encode(map[string]string{"error": profile.GetMessage()})
+			return
+		}
+
+		w.WriteHeader(http.StatusOK)
+		json.NewEncoder(w).Encode(map[string]any{
+			"userId":    profile.GetUserId(),
+			"email":     profile.GetEmail(),
+			"createdAt": profile.GetCreatedAt(),
+		})
 	}
 }

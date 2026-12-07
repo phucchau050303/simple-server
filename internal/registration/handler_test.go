@@ -1,14 +1,17 @@
 package registration
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
 	"net/http/httptest"
+	"simple-webser/internal/auth"
 	"simple-webser/mocks"
 	credentialv1 "simple-webser/proto/credential/v1"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/golang/mock/gomock"
 )
@@ -193,6 +196,11 @@ func TestSignInHandler(t *testing.T) {
 		},
 	}
 
+	tokenManager, err := auth.NewTokenManager("test-secret", time.Hour)
+	if err != nil {
+		t.Fatalf("failed to create token manager: %v", err)
+	}
+
 	for _, test := range tests {
 		t.Run(test.name, func(t *testing.T) {
 			ctrl := gomock.NewController(t)
@@ -211,7 +219,7 @@ func TestSignInHandler(t *testing.T) {
 			)
 			recorder := httptest.NewRecorder()
 
-			SignInHandler(mockService)(recorder, req)
+			SignInHandler(mockService, tokenManager)(recorder, req)
 
 			if recorder.Code != test.expectedStatus {
 				t.Fatalf(
@@ -238,10 +246,68 @@ func TestSignInHandler(t *testing.T) {
 						)
 					}
 				}
+
+				if test.expectedStatus == http.StatusOK {
+					tokenStr, _ := actual["token"].(string)
+					if tokenStr == "" {
+						t.Fatal("expected non-empty JWT token in response")
+					}
+					claims, err := tokenManager.ValidateToken(tokenStr)
+					if err != nil || claims.UserID != 1 {
+						t.Fatalf("expected valid JWT for user 1, got claims=%+v err=%v", claims, err)
+					}
+				}
 			}
 
 		})
 	}
+}
+
+func TestUserProfileHandler(t *testing.T) {
+	t.Run("success", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		mockService := mocks.NewMockCredentialService(ctrl)
+		mockService.EXPECT().
+			GetProfile(gomock.Any(), 42).
+			Return(&credentialv1.GetProfileResponse{
+				IsValid:   true,
+				UserId:    42,
+				Email:     "test@example.com",
+				CreatedAt: "2026-12-01T10:00:00Z",
+			}, nil)
+
+		req := httptest.NewRequest(http.MethodGet, "/userprofile", nil)
+		req = req.WithContext(context.WithValue(req.Context(), userIDContextKey{}, 42))
+		recorder := httptest.NewRecorder()
+
+		UserProfileHandler(mockService)(recorder, req)
+
+		if recorder.Code != http.StatusOK {
+			t.Fatalf("expected 200 OK, got %d", recorder.Code)
+		}
+		var body map[string]any
+		if err := json.NewDecoder(recorder.Body).Decode(&body); err != nil {
+			t.Fatalf("decode failed: %v", err)
+		}
+		if body["email"] != "test@example.com" {
+			t.Fatalf("unexpected body: %+v", body)
+		}
+	})
+
+	t.Run("unauthorized without user context", func(t *testing.T) {
+		ctrl := gomock.NewController(t)
+		defer ctrl.Finish()
+		mockService := mocks.NewMockCredentialService(ctrl)
+
+		req := httptest.NewRequest(http.MethodGet, "/userprofile", nil)
+		recorder := httptest.NewRecorder()
+
+		UserProfileHandler(mockService)(recorder, req)
+		if recorder.Code != http.StatusUnauthorized {
+			t.Fatalf("expected 401, got %d", recorder.Code)
+		}
+	})
 }
 
 func TestResendOTPHandler(t *testing.T) {

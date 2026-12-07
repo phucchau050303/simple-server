@@ -16,6 +16,7 @@ type CredentialService interface {
 	StartRegistration(ctx context.Context, userID int, email string) error
 	VerifyOTP(ctx context.Context, userID int, code string) (*credentialv1.VerifyProspectResponse, error)
 	ResendOTP(ctx context.Context, userID int) error
+	GetProfile(ctx context.Context, userID int) (*credentialv1.GetProfileResponse, error)
 }
 
 type service struct {
@@ -99,20 +100,20 @@ func (s *service) VerifyOTP(
 	if err != nil {
 		return nil, err
 	}
-	if !response.GetIsValid() {
-		return response, nil
-	}
 
 	workflowID := "registration-" + strconv.Itoa(userID)
-
-	if err := s.temporalClient.SignalWorkflow(
+	signalErr := s.temporalClient.SignalWorkflow(
 		ctx,
 		workflowID,
 		"",
 		workflow.SignalVerifyOTP,
 		workflow.VerifyOTPSignal{Code: code},
-	); err != nil {
-		return nil, err
+	)
+	if !response.GetIsValid() {
+		return response, nil
+	}
+	if signalErr != nil {
+		return nil, signalErr
 	}
 
 	return response, nil
@@ -130,5 +131,17 @@ func (s *service) ResendOTP(
 		"",
 		workflow.SignalResendOTP,
 		nil,
+	)
+}
+
+func (s *service) GetProfile(
+	ctx context.Context,
+	userID int,
+) (*credentialv1.GetProfileResponse, error) {
+	return s.credentialClient.GetProfile(
+		ctx,
+		&credentialv1.GetProfileRequest{
+			UserId: int32(userID),
+		},
 	)
 }

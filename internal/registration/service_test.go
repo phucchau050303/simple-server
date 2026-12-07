@@ -14,13 +14,15 @@ import (
 
 type credentialClientStub struct {
 	credentialv1.CredentialServiceClient
-	signUpResponse *credentialv1.SignUpResponse
-	signInResponse *credentialv1.SignInResponse
-	verifyResponse *credentialv1.VerifyProspectResponse
-	err            error
-	lastSignUp     *credentialv1.SignUpRequest
-	lastSignIn     *credentialv1.SignInRequest
-	lastVerify     *credentialv1.VerifyProspectRequest
+	signUpResponse  *credentialv1.SignUpResponse
+	signInResponse  *credentialv1.SignInResponse
+	verifyResponse  *credentialv1.VerifyProspectResponse
+	profileResponse *credentialv1.GetProfileResponse
+	err             error
+	lastSignUp      *credentialv1.SignUpRequest
+	lastSignIn      *credentialv1.SignInRequest
+	lastVerify      *credentialv1.VerifyProspectRequest
+	lastProfile     *credentialv1.GetProfileRequest
 }
 
 func (c *credentialClientStub) SignUp(_ context.Context, req *credentialv1.SignUpRequest, _ ...grpc.CallOption) (*credentialv1.SignUpResponse, error) {
@@ -34,6 +36,10 @@ func (c *credentialClientStub) SignIn(_ context.Context, req *credentialv1.SignI
 func (c *credentialClientStub) VerifyProspect(_ context.Context, req *credentialv1.VerifyProspectRequest, _ ...grpc.CallOption) (*credentialv1.VerifyProspectResponse, error) {
 	c.lastVerify = req
 	return c.verifyResponse, c.err
+}
+func (c *credentialClientStub) GetProfile(_ context.Context, req *credentialv1.GetProfileRequest, _ ...grpc.CallOption) (*credentialv1.GetProfileResponse, error) {
+	c.lastProfile = req
+	return c.profileResponse, c.err
 }
 
 type temporalClientStub struct {
@@ -88,7 +94,7 @@ func TestServiceStartRegistration(t *testing.T) {
 	}
 }
 
-func TestServiceVerifyOTPSignalsOnlyAfterValidVerification(t *testing.T) {
+func TestServiceVerifyOTPSignalsTemporal(t *testing.T) {
 	credentials := &credentialClientStub{verifyResponse: &credentialv1.VerifyProspectResponse{IsValid: true}}
 	temporal := &temporalClientStub{}
 	svc := &service{credentialClient: credentials, temporalClient: temporal}
@@ -103,14 +109,26 @@ func TestServiceVerifyOTPSignalsOnlyAfterValidVerification(t *testing.T) {
 		t.Fatalf("unexpected signal: %q %q", temporal.signalID, temporal.signalName)
 	}
 
-	credentials.verifyResponse = &credentialv1.VerifyProspectResponse{IsValid: false}
+	credentials.verifyResponse = &credentialv1.VerifyProspectResponse{IsValid: false, Message: "invalid OTP"}
 	temporal.signalID = ""
+	temporal.err = errors.New("workflow already closed")
 	response, err = svc.VerifyOTP(context.Background(), 42, "000000")
 	if err != nil || response.GetIsValid() {
 		t.Fatalf("unexpected invalid result: response=%v err=%v", response, err)
 	}
-	if temporal.signalID != "" {
-		t.Fatal("invalid OTP should not signal Temporal")
+	if temporal.signalID != "registration-42" {
+		t.Fatal("invalid OTP should still signal Temporal to keep attempt count synced")
+	}
+}
+
+func TestServiceGetProfile(t *testing.T) {
+	credentials := &credentialClientStub{
+		profileResponse: &credentialv1.GetProfileResponse{IsValid: true, UserId: 42, Email: "a@b.com"},
+	}
+	svc := &service{credentialClient: credentials}
+	resp, err := svc.GetProfile(context.Background(), 42)
+	if err != nil || !resp.GetIsValid() || credentials.lastProfile.GetUserId() != 42 {
+		t.Fatalf("unexpected profile result: resp=%+v err=%v", resp, err)
 	}
 }
 
