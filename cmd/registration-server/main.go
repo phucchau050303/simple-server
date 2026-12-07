@@ -10,9 +10,11 @@ import (
 	"net/http"
 	"os"
 	_ "simple-webser/docs"
+	"simple-webser/internal/auth"
 	"simple-webser/internal/registration"
 	_ "simple-webser/internal/storage/postgres"
 	credentialv1 "simple-webser/proto/credential/v1"
+	"time"
 
 	httpSwagger "github.com/swaggo/http-swagger"
 	"go.temporal.io/sdk/client"
@@ -44,6 +46,16 @@ func main() {
 		temporalClient,
 	)
 
+	jwtSecret := os.Getenv("JWT_SECRET")
+	if jwtSecret == "" {
+		log.Println("WARNING: JWT_SECRET not set, using development fallback secret")
+		jwtSecret = "dev-secret-change-me"
+	}
+	tokenManager, err := auth.NewTokenManager(jwtSecret, time.Hour)
+	if err != nil {
+		log.Fatalf("Failed to initialize token manager: %v", err)
+	}
+
 	router.Handle("GET /swagger/", httpSwagger.Handler(
 		httpSwagger.URL("http://localhost:8080/swagger/doc.json"),
 	))
@@ -55,7 +67,7 @@ func main() {
 	// @Router /health [get]
 	router.HandleFunc("GET /health", registration.HealthHandler)
 
-	router.HandleFunc("POST /signin", registration.SignInHandler(registrationService))
+	router.HandleFunc("POST /signin", registration.SignInHandler(registrationService, tokenManager))
 
 	// SignUpHandler godoc
 	// @Summary      User Sign Up
@@ -73,6 +85,8 @@ func main() {
 	router.HandleFunc("POST /otp/resend", registration.ResendOTPHandler(registrationService))
 
 	router.HandleFunc("POST /otp/verify", registration.VerifyOTPHandler(registrationService))
+
+	router.Handle("GET /userprofile", registration.AuthMiddleware(tokenManager)(registration.UserProfileHandler(registrationService)))
 
 	log.Println("Server is running on port 8080")
 	log.Fatal(http.ListenAndServe(":8080", registration.RequestIDMiddleware(router)))
