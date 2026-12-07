@@ -36,17 +36,17 @@ func (m *MockCredentialService) EXPECT() *MockCredentialServiceMockRecorder {
 }
 
 // ResendOTP mocks base method.
-func (m *MockCredentialService) ResendOTP(ctx context.Context, email string) error {
+func (m *MockCredentialService) ResendOTP(ctx context.Context, userID int) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "ResendOTP", ctx, email)
+	ret := m.ctrl.Call(m, "ResendOTP", ctx, userID)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // ResendOTP indicates an expected call of ResendOTP.
-func (mr *MockCredentialServiceMockRecorder) ResendOTP(ctx, email interface{}) *gomock.Call {
+func (mr *MockCredentialServiceMockRecorder) ResendOTP(ctx, userID interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResendOTP", reflect.TypeOf((*MockCredentialService)(nil).ResendOTP), ctx, email)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "ResendOTP", reflect.TypeOf((*MockCredentialService)(nil).ResendOTP), ctx, userID)
 }
 
 // SignIn mocks base method.
@@ -80,29 +80,30 @@ func (mr *MockCredentialServiceMockRecorder) SignUp(ctx, email, password interfa
 }
 
 // StartRegistration mocks base method.
-func (m *MockCredentialService) StartRegistration(ctx context.Context, email, password string) error {
+func (m *MockCredentialService) StartRegistration(ctx context.Context, userID int, email string) error {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "StartRegistration", ctx, email, password)
+	ret := m.ctrl.Call(m, "StartRegistration", ctx, userID, email)
 	ret0, _ := ret[0].(error)
 	return ret0
 }
 
 // StartRegistration indicates an expected call of StartRegistration.
-func (mr *MockCredentialServiceMockRecorder) StartRegistration(ctx, email, password interface{}) *gomock.Call {
+func (mr *MockCredentialServiceMockRecorder) StartRegistration(ctx, userID, email interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StartRegistration", reflect.TypeOf((*MockCredentialService)(nil).StartRegistration), ctx, email, password)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "StartRegistration", reflect.TypeOf((*MockCredentialService)(nil).StartRegistration), ctx, userID, email)
 }
 
 // VerifyOTP mocks base method.
-func (m *MockCredentialService) VerifyOTP(ctx context.Context, email, code string) error {
+func (m *MockCredentialService) VerifyOTP(ctx context.Context, userID int, code string) (*credentialv1.VerifyProspectResponse, error) {
 	m.ctrl.T.Helper()
-	ret := m.ctrl.Call(m, "VerifyOTP", ctx, email, code)
-	ret0, _ := ret[0].(error)
-	return ret0
+	ret := m.ctrl.Call(m, "VerifyOTP", ctx, userID, code)
+	ret0, _ := ret[0].(*credentialv1.VerifyProspectResponse)
+	ret1, _ := ret[1].(error)
+	return ret0, ret1
 }
 
 // VerifyOTP indicates an expected call of VerifyOTP.
-func (mr *MockCredentialServiceMockRecorder) VerifyOTP(ctx, email, code interface{}) *gomock.Call {
+func (mr *MockCredentialServiceMockRecorder) VerifyOTP(ctx, userID, code interface{}) *gomock.Call {
 	mr.mock.ctrl.T.Helper()
-	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyOTP", reflect.TypeOf((*MockCredentialService)(nil).VerifyOTP), ctx, email, code)
+	return mr.mock.ctrl.RecordCallWithMethodType(mr.mock, "VerifyOTP", reflect.TypeOf((*MockCredentialService)(nil).VerifyOTP), ctx, userID, code)
 }
