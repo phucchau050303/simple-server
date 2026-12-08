@@ -6,14 +6,18 @@
 package main
 
 import (
+	"context"
+	"errors"
 	"log"
 	"net/http"
 	"os"
+	"os/signal"
 	_ "simple-webser/docs"
 	"simple-webser/internal/auth"
 	"simple-webser/internal/registration"
 	_ "simple-webser/internal/storage/postgres"
 	credentialv1 "simple-webser/proto/credential/v1"
+	"syscall"
 	"time"
 
 	httpSwagger "github.com/swaggo/http-swagger"
@@ -88,6 +92,37 @@ func main() {
 
 	router.Handle("GET /userprofile", registration.AuthMiddleware(tokenManager)(registration.UserProfileHandler(registrationService)))
 
-	log.Println("Server is running on port 8080")
-	log.Fatal(http.ListenAndServe(":8080", registration.RequestIDMiddleware(router)))
+	// 1. Set up signal context for SIGINT (Ctrl+C) and SIGTERM (Docker/K8s stop)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+
+	// 2. Configure http.Server with your middleware-wrapped router
+	server := &http.Server{
+		Addr:    ":8080",
+		Handler: registration.RequestIDMiddleware(router),
+	}
+
+	// 3. Start listening in a separate goroutine
+	go func() {
+		log.Println("Server is running on port 8080")
+		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("Server error: %v", err)
+			stop()
+		}
+	}()
+
+	// 4. Wait until a termination signal arrives
+	<-ctx.Done()
+	stop()
+	log.Println("Sutting down server gracefully...")
+
+	// 5. Give active requests up to 10 seconds to finish
+	shutdonwCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := server.Shutdown(shutdonwCtx); err != nil {
+		log.Printf("Server forced to shutdown: %v", err)
+	}
+
+	log.Println("Server stopped cleanly")
 }
