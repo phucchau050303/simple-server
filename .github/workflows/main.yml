@@ -95,8 +95,8 @@ jobs:
           --image "${REGISTRY}/registration:${GITHUB_SHA}" \
           --port 8080 \
           --service-account "${{ vars.REGISTRATION_RUNTIME_SA }}" \
-          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true,TEMPORAL_ADDRESS=${{ vars.TEMPORAL_ADDRESS }},TEMPORAL_NAMESPACE=${{ vars.TEMPORAL_NAMESPACE }}" \
-          --update-secrets "JWT_SECRET=jwt-secret:latest,TEMPORAL_API_KEY=temporal-api-key:latest" \
+          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true" \
+          --update-secrets "JWT_SECRET=jwt-secret:latest,TEMPORAL_API_KEY=temporal-api-key:latest, TEMPORAL_ADDRESS=temporal-address:latest, TEMPORAL_NAMESPACE=teemporal-namespace:latest" \
           --quiet
 
       - name: Deploy temporal-worker-server
@@ -107,6 +107,6 @@ jobs:
           --image "${REGISTRY}/worker:${GITHUB_SHA}" \
           --min-instances "${{ vars.WORKER_INSTANCES }}" \
           --service-account "${{ vars.WORKER_RUNTIME_SA }}" \
-          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true,TEMPORAL_ADDRESS=${{ vars.TEMPORAL_ADDRESS }},TEMPORAL_NAMESPACE=${{ vars.TEMPORAL_NAMESPACE }}" \
-          --update-secrets "TEMPORAL_API_KEY=temporal-api-key:latest" \
+          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true" \
+          --update-secrets "TEMPORAL_API_KEY=temporal-api-key:latest, TEMPORAL_ADDRESS=temporal-address:latest, TEMPORAL_NAMESPACE=teemporal-namespace:latest" \
           --quiet
