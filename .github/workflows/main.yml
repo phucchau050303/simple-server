@@ -1,0 +1,112 @@
+name: Test and deploy to GCP
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: production-deploy
+  cancel-in-progress: false
+
+
+jobs:
+  deploy:
+    name: Test, build, and deploy
+    runs-on: ubuntu-latest
+    environment: production
+    env:
+      GCP_PROJECT_ID: ${{ vars.GCP_PROJECT_ID }}
+      GCP_REGION: ${{ vars.GCP_REGION }}
+      AR_REPOSITORY: ${{ vars.AR_REPOSITORY }}
+      REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+          cache: true
+
+      - name: Run Go tests
+        run: go test ./...
+
+      - name: Authenticate to Google Cloud
+        uses: google-github-actions/auth@v2
+        with:
+          workfload_identity_provider: ${{ vars.GCP_WIF_PROVIDER }}
+          service_account: ${{ vars.GCP_DEPLOYER_SERVICE_ACCOUNT }}
+
+      - name: Setup Google Cloud CLI
+        uses: google-github-actions/setup-gcloud@v2
+
+      - name: Configure Docker for Artifact Registry
+        run: gcloud auth configure-docker "${GCP_REGION}-docker.pkg.dev" --quiet
+
+      - name: Build and push credential-service image
+        run: |
+          docker build \
+            -f deployments/credential.Dockerfile \
+            -t "${REGISTRY}/credential:${GITHUB_SHA}" .
+          docker push "${REGISTRY}/credential:${GITHUB_SHA}"
+
+      - name: Build and push registration-server image
+        run: |
+          docker build \
+            -f deployments/registration.Dockerfile \
+            -t "${REGISTRY}/registration:${GITHUB_SHA}" .
+          docker push "${REGISTRY}/registration:${GITHUB_SHA}"
+
+      - name: Build and push Temporal worker image
+        run: |
+          docker build \
+            -f deployments/worker.Dockerfile \
+            -t "${REGISTRY}/worker:${GITHUB_SHA}" .
+          docker push "${REGISTRY}/worker:${GITHUB_SHA}"
+
+      - name: Deploy credential-service
+        run: |
+          gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
+          --project "GCP_PROJECT_ID" \
+          --region "GCP_REGION" \
+          --image "${REGISTRY}/credential:${GITHUB_SHA} \
+          --port 50051 \
+          --use-http2 \
+          --service-account "${{ vars.CREDENTIAL_RUNTIME_SA }}" \
+          --update-secrets "CONNECTION_STRING=connection-string:latest" \
+          --quiet
+
+      - name: Deploy registration-server
+        run: |
+          gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
+          --project "GCP_PROJECT_ID" \
+          --region "GCP_REGION" \
+          --image "${REGISTRY}/registration:${GITHUB_SHA} \
+          --port 8080 \
+          --service-account "${{ vars.REGISTRATION_RUNTIME_SA }}" \
+          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true,TEMPORAL_ADDRESS=${{ vars.TEMPORAL_ADDRESS }},TEMPORAL_NAMESPACE=${{ vars.TEMPORAL_NAMESPACE }}" \
+          --update-secrets "JWT_SECRET=jwt-secret:latest,TEMPORAL_API_KEY=temporal-api-key:latest" \
+          --quiet
+
+      - name: Deploy registration-server
+        run: |
+          gcloud run deploy "${{ vars.WORKER_POOL_NAME }}" \
+          --project "GCP_PROJECT_ID" \
+          --region "GCP_REGION" \
+          --image "${REGISTRY}/worker:${GITHUB_SHA} \
+          --instances "${{ vars.WORKER_INSTANCES }}" \
+          --service-account "${{ vars.WORKER_RUNTIME_SA }}" \
+          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true,TEMPORAL_ADDRESS=${{ vars.TEMPORAL_ADDRESS }},TEMPORAL_NAMESPACE=${{ vars.TEMPORAL_NAMESPACE }}" \
+          --update-secrets "TEMPORAL_API_KEY=temporal-api-key:latest" \
+          --quiet
