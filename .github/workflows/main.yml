@@ -101,7 +101,7 @@ jobs:
 
       - name: Deploy temporal-worker-server
         run: |
-          gcloud run deploy "${{ vars.WORKER_POOL_NAME }}" \
+          gcloud run worker-pool deploy "${{ vars.WORKER_POOL_NAME }}" \
           --project "${GCP_PROJECT_ID}" \
           --region "${GCP_REGION}" \
           --image "${REGISTRY}/worker:${GITHUB_SHA}" \
