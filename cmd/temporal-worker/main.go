@@ -3,18 +3,21 @@ package main
 import (
 	"log"
 	"os"
+	"simple-webser/internal/serviceconfig"
 	"simple-webser/internal/workflow"
 	credentialv1 "simple-webser/proto/credential/v1"
 
 	"go.temporal.io/sdk/client"
 	"go.temporal.io/sdk/worker"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
-	temporalAddress := os.Getenv("TEMPORAL_ADDRESS")
-	temporalClient, err := client.Dial(client.Options{HostPort: temporalAddress})
+	temporalOptions, err := serviceconfig.TemporalClientOptions()
+	if err != nil {
+		log.Fatalf("Failed to configure Temporal client: %v", err)
+	}
+	temporalClient, err := client.Dial(temporalOptions)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -22,7 +25,11 @@ func main() {
 
 	credentialAddress := os.Getenv("CREDENTIAL_ADDRESS")
 
-	conn, err := grpc.NewClient(credentialAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	transportCredentials, err := serviceconfig.CredentialTransportCredentials()
+	if err != nil {
+		log.Fatalf("Failed to configure credential service transport: %v", err)
+	}
+	conn, err := grpc.NewClient(credentialAddress, grpc.WithTransportCredentials(transportCredentials))
 	if err != nil {
 		log.Fatal(err)
 	}

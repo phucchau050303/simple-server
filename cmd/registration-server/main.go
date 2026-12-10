@@ -15,6 +15,7 @@ import (
 	_ "simple-webser/docs"
 	"simple-webser/internal/auth"
 	"simple-webser/internal/registration"
+	"simple-webser/internal/serviceconfig"
 	_ "simple-webser/internal/storage/postgres"
 	credentialv1 "simple-webser/proto/credential/v1"
 	"syscall"
@@ -23,21 +24,26 @@ import (
 	httpSwagger "github.com/swaggo/http-swagger"
 	"go.temporal.io/sdk/client"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
 	router := http.NewServeMux()
-	conn, err := grpc.NewClient(os.Getenv("CREDENTIAL_ADDRESS"), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	transportCredentials, err := serviceconfig.CredentialTransportCredentials()
+	if err != nil {
+		log.Fatalf("Failed to configure credential service transport: %v", err)
+	}
+	conn, err := grpc.NewClient(os.Getenv("CREDENTIAL_ADDRESS"), grpc.WithTransportCredentials(transportCredentials))
 	if err != nil {
 		log.Fatalf("Failed to connect to credential service: %v", err)
 	}
 	defer conn.Close()
 
 	//declare temporal client
-	temporalClient, err := client.Dial(client.Options{
-		HostPort: os.Getenv("TEMPORAL_ADDRESS"),
-	})
+	temporalOptions, err := serviceconfig.TemporalClientOptions()
+	if err != nil {
+		log.Fatalf("Failed to configure Temporal client: %v", err)
+	}
+	temporalClient, err := client.Dial(temporalOptions)
 	if err != nil {
 		log.Fatal(err)
 	}
