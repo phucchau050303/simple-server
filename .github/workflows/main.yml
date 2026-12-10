@@ -89,7 +89,7 @@ jobs:
 
       - name: Deploy registration-server
         run: |
-          gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
+          gcloud run deploy "${{ vars.REGISTRATION_SERVICE_NAME }}" \
           --project "${GCP_PROJECT_ID}" \
           --region "${GCP_REGION}" \
           --image "${REGISTRY}/registration:${GITHUB_SHA}" \
