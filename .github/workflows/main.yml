@@ -78,8 +78,8 @@ jobs:
       - name: Deploy credential-service
         run: |
           gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
-          --project "GCP_PROJECT_ID" \
-          --region "GCP_REGION" \
+          --project "${GCP_PROJECT_ID}" \
+          --region "${GCP_REGION}" \
           --image "${REGISTRY}/credential:${GITHUB_SHA}" \
           --port 50051 \
           --use-http2 \
@@ -90,8 +90,8 @@ jobs:
       - name: Deploy registration-server
         run: |
           gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
-          --project "GCP_PROJECT_ID" \
-          --region "GCP_REGION" \
+          --project "${GCP_PROJECT_ID}" \
+          --region "${GCP_REGION}" \
           --image "${REGISTRY}/registration:${GITHUB_SHA}" \
           --port 8080 \
           --service-account "${{ vars.REGISTRATION_RUNTIME_SA }}" \
@@ -102,8 +102,8 @@ jobs:
       - name: Deploy registration-server
         run: |
           gcloud run deploy "${{ vars.WORKER_POOL_NAME }}" \
-          --project "GCP_PROJECT_ID" \
-          --region "GCP_REGION" \
+          --project "${GCP_PROJECT_ID}" \
+          --region "${GCP_REGION}" \
           --image "${REGISTRY}/worker:${GITHUB_SHA}" \
           --instances "${{ vars.WORKER_INSTANCES }}" \
           --service-account "${{ vars.WORKER_RUNTIME_SA }}" \
