@@ -99,13 +99,13 @@ jobs:
           --update-secrets "JWT_SECRET=jwt-secret:latest,TEMPORAL_API_KEY=temporal-api-key:latest" \
           --quiet
 
-      - name: Deploy registration-server
+      - name: Deploy temporal-worker-server
         run: |
           gcloud run deploy "${{ vars.WORKER_POOL_NAME }}" \
           --project "${GCP_PROJECT_ID}" \
           --region "${GCP_REGION}" \
           --image "${REGISTRY}/worker:${GITHUB_SHA}" \
-          --instances "${{ vars.WORKER_INSTANCES }}" \
+          --min-instances "${{ vars.WORKER_INSTANCES }}" \
           --service-account "${{ vars.WORKER_RUNTIME_SA }}" \
           --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true,TEMPORAL_ADDRESS=${{ vars.TEMPORAL_ADDRESS }},TEMPORAL_NAMESPACE=${{ vars.TEMPORAL_NAMESPACE }}" \
           --update-secrets "TEMPORAL_API_KEY=temporal-api-key:latest" \
