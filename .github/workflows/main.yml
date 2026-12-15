@@ -4,9 +4,6 @@ on:
   push:
     branches:
       - main
-  pull_request:
-    branches:
-      - main
   workflow_dispatch:
 
 permissions:
@@ -28,6 +25,18 @@ jobs:
       GCP_REGION: ${{ vars.GCP_REGION }}
       AR_REPOSITORY: ${{ vars.AR_REPOSITORY }}
       REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.AR_REPOSITORY }}
+      TF_VAR_project_id: ${{ vars.GCP_PROJECT_ID }}
+      TF_VAR_region: ${{ vars.GCP_REGION }}
+      TF_VAR_ar_repository: ${{ vars.AR_REPOSITORY }}
+      TF_VAR_image_tag: ${{ github.sha }}
+      TF_VAR_credential_service_name: ${{ vars.CREDENTIAL_SERVICE_NAME }}
+      TF_VAR_registration_service_name: ${{ vars.REGISTRATION_SERVICE_NAME }}
+      TF_VAR_worker_pool_name: ${{ vars.WORKER_POOL_NAME }}
+      TF_VAR_credential_runtime_sa_email: ${{ vars.CREDENTIAL_RUNTIME_SA }}
+      TF_VAR_registration_runtime_sa_email: ${{ vars.REGISTRATION_RUNTIME_SA }}
+      TF_VAR_worker_runtime_sa_email: ${{ vars.WORKER_POOL_RUNTIME_SA }}
+      TF_VAR_worker_instances: ${{ vars.WORKER_INSTANCES }}
+      TF_VAR_sql_instance: ${{ vars.SQL_INSTANCE }}
 
     steps:
       - name: Check out source
@@ -75,38 +84,15 @@ jobs:
             -t "${REGISTRY}/worker:${GITHUB_SHA}" .
           docker push "${REGISTRY}/worker:${GITHUB_SHA}"
 
-      - name: Deploy credential-service
-        run: |
-          gcloud run deploy "${{ vars.CREDENTIAL_SERVICE_NAME }}" \
-          --project "${GCP_PROJECT_ID}" \
-          --region "${GCP_REGION}" \
-          --image "${REGISTRY}/credential:${GITHUB_SHA}" \
-          --port 50051 \
-          --use-http2 \
-          --service-account "${{ vars.CREDENTIAL_RUNTIME_SA }}" \
-          --update-secrets "CONNECTION_STRING=connection-string:latest" \
-          --quiet
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.17.3
 
-      - name: Deploy registration-server
-        run: |
-          gcloud run deploy "${{ vars.REGISTRATION_SERVICE_NAME }}" \
-          --project "${GCP_PROJECT_ID}" \
-          --region "${GCP_REGION}" \
-          --image "${REGISTRY}/registration:${GITHUB_SHA}" \
-          --port 8080 \
-          --service-account "${{ vars.REGISTRATION_RUNTIME_SA }}" \
-          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true" \
-          --update-secrets "JWT_SECRET=jwt-secret:latest,TEMPORAL_API_KEY=temporal-api-key:latest, TEMPORAL_ADDRESS=temporal-address:latest, TEMPORAL_NAMESPACE=temporal-namespace:latest" \
-          --quiet
+      - name: Terraform init
+        run: terraform -chdir=terraform init -input=false
 
-      - name: Deploy temporal-worker-server
-        run: |
-          gcloud run worker-pools deploy "${{ vars.WORKER_POOL_NAME }}" \
-          --project "${GCP_PROJECT_ID}" \
-          --region "${GCP_REGION}" \
-          --image "${REGISTRY}/worker:${GITHUB_SHA}" \
-          --instances "${{ vars.WORKER_INSTANCES }}" \
-          --service-account "${{ vars.WORKER_RUNTIME_SA }}" \
-          --update-env-vars "CREDENTIAL_ADDRESS=${{ vars.CREDENTIAL_ADDRESS }},CREDENTIAL_TLS=true" \
-          --update-secrets "TEMPORAL_API_KEY=temporal-api-key:latest, TEMPORAL_ADDRESS=temporal-address:latest, TEMPORAL_NAMESPACE=temporal-namespace:latest" \
-          --quiet
+      - name: Terraform plan
+        run: terraform -chdir=terraform plan -input=false -out=tfplan
+
+      - name: Terraform apply
+        run: terraform -chdir=terraform apply -input=false -auto-approve tfplan
