@@ -19,3 +19,46 @@ variable "gcp_services" {
     "iam.googleapis.com",
   ]
 }
+
+
+variable "ar_repository" {
+  type = string
+}
+
+variable "image_tag" {
+  description = "Image tag already pushed to Artifact Registry, usually the Git commit SHA"
+  type        = string
+}
+
+variable "credential_service_name" {
+  type = string
+}
+
+variable "registration_service_name" {
+  type = string
+}
+
+variable "worker_pool_name" {
+  type = string
+}
+
+variable "credential_runtime_sa_email" {
+  type = string
+}
+
+variable "registration_runtime_sa_email" {
+  type = string
+}
+
+variable "worker_runtime_sa_email" {
+  type = string
+}
+
+variable "worker_instances" {
+  type    = number
+  default = 1
+}
+
+variable "sql_instance" {
+  type = string
+}
